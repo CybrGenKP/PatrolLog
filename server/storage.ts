@@ -32,8 +32,15 @@ export class MemStorage implements IStorage {
     
     // Calculate total distance and duration
     const totalDistance = insertSession.endKm - insertSession.startKm;
-    const startTime = new Date(`2000-01-01T${insertSession.startTime}`);
-    const endTime = new Date(`2000-01-01T${insertSession.endTime}`);
+    
+    // Convert HHMM format to Date objects for calculation
+    const startHour = parseInt(insertSession.startTime.slice(0, 2));
+    const startMin = parseInt(insertSession.startTime.slice(2, 4));
+    const endHour = parseInt(insertSession.endTime.slice(0, 2));
+    const endMin = parseInt(insertSession.endTime.slice(2, 4));
+    
+    const startTime = new Date(2000, 0, 1, startHour, startMin);
+    const endTime = new Date(2000, 0, 1, endHour, endMin);
     const diffMs = endTime.getTime() - startTime.getTime();
     const hours = Math.floor(diffMs / (1000 * 60 * 60));
     const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
@@ -88,8 +95,13 @@ export class MemStorage implements IStorage {
     }
     
     if (updateData.startTime !== undefined || updateData.endTime !== undefined) {
-      const startTime = new Date(`2000-01-01T${updatedSession.startTime}`);
-      const endTime = new Date(`2000-01-01T${updatedSession.endTime}`);
+      const startHour = parseInt(updatedSession.startTime.slice(0, 2));
+      const startMin = parseInt(updatedSession.startTime.slice(2, 4));
+      const endHour = parseInt(updatedSession.endTime.slice(0, 2));
+      const endMin = parseInt(updatedSession.endTime.slice(2, 4));
+      
+      const startTime = new Date(2000, 0, 1, startHour, startMin);
+      const endTime = new Date(2000, 0, 1, endHour, endMin);
       const diffMs = endTime.getTime() - startTime.getTime();
       const hours = Math.floor(diffMs / (1000 * 60 * 60));
       const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));

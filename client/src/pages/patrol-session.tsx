@@ -28,7 +28,7 @@ export default function PatrolSession() {
     hour12: false,
     timeZone: 'Pacific/Auckland' 
   });
-  const currentTimeForInput = now.toTimeString().slice(0, 5);
+  const currentTimeForInput = now.toTimeString().slice(0, 2) + now.toTimeString().slice(3, 5);
 
   // Form setup
   const form = useForm<InsertPatrolSession>({
@@ -78,9 +78,14 @@ export default function PatrolSession() {
     
     // Calculate duration
     let duration = "0h 0m";
-    if (startTime && endTime) {
-      const start = new Date(`2000-01-01T${startTime}`);
-      const end = new Date(`2000-01-01T${endTime}`);
+    if (startTime && endTime && startTime.length === 4 && endTime.length === 4) {
+      const startHour = parseInt(startTime.slice(0, 2));
+      const startMin = parseInt(startTime.slice(2, 4));
+      const endHour = parseInt(endTime.slice(0, 2));
+      const endMin = parseInt(endTime.slice(2, 4));
+      
+      const start = new Date(2000, 0, 1, startHour, startMin);
+      const end = new Date(2000, 0, 1, endHour, endMin);
       const diffMs = end.getTime() - start.getTime();
       
       if (diffMs > 0) {
@@ -310,14 +315,19 @@ export default function PatrolSession() {
                           name="startTime"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Start Time (24hr)</FormLabel>
+                              <FormLabel>Start Time (HHMM)</FormLabel>
                               <FormControl>
                                 <Input 
-                                  type="time" 
-                                  step="60" 
-                                  pattern="[0-9]{2}:[0-9]{2}"
-                                  placeholder="14:30"
-                                  {...field} 
+                                  type="text" 
+                                  maxLength={4}
+                                  pattern="[0-9]{4}"
+                                  placeholder="1430"
+                                  data-time="hhmm"
+                                  {...field}
+                                  onChange={(e) => {
+                                    const value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                    field.onChange(value);
+                                  }}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -330,14 +340,19 @@ export default function PatrolSession() {
                           name="endTime"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>End Time (24hr)</FormLabel>
+                              <FormLabel>End Time (HHMM)</FormLabel>
                               <FormControl>
                                 <Input 
-                                  type="time" 
-                                  step="60" 
-                                  pattern="[0-9]{2}:[0-9]{2}"
-                                  placeholder="16:45"
-                                  {...field} 
+                                  type="text" 
+                                  maxLength={4}
+                                  pattern="[0-9]{4}"
+                                  placeholder="1645"
+                                  data-time="hhmm"
+                                  {...field}
+                                  onChange={(e) => {
+                                    const value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                    field.onChange(value);
+                                  }}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -627,14 +642,18 @@ export default function PatrolSession() {
                         />
                       </div>
                       <div>
-                        <Label className="block text-sm font-medium text-gray-700 mb-2">Time (24hr)</Label>
+                        <Label className="block text-sm font-medium text-gray-700 mb-2">Time (HHMM)</Label>
                         <Input 
-                          type="time"
-                          step="60"
-                          pattern="[0-9]{2}:[0-9]{2}"
-                          placeholder="14:30"
+                          type="text"
+                          maxLength={4}
+                          pattern="[0-9]{4}"
+                          placeholder="1430"
+                          data-time="hhmm"
                           value={poi.time}
-                          onChange={(e) => updatePOI(poi.tempId, 'time', e.target.value)}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                            updatePOI(poi.tempId, 'time', value);
+                          }}
                         />
                       </div>
                       <div className="relative">
