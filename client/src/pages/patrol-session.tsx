@@ -312,7 +312,13 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Start Time (24hr)</FormLabel>
                               <FormControl>
-                                <Input type="time" step="60" {...field} />
+                                <Input 
+                                  type="time" 
+                                  step="60" 
+                                  pattern="[0-9]{2}:[0-9]{2}"
+                                  placeholder="14:30"
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -326,7 +332,13 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>End Time (24hr)</FormLabel>
                               <FormControl>
-                                <Input type="time" step="60" {...field} />
+                                <Input 
+                                  type="time" 
+                                  step="60" 
+                                  pattern="[0-9]{2}:[0-9]{2}"
+                                  placeholder="16:45"
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -619,6 +631,8 @@ export default function PatrolSession() {
                         <Input 
                           type="time"
                           step="60"
+                          pattern="[0-9]{2}:[0-9]{2}"
+                          placeholder="14:30"
                           value={poi.time}
                           onChange={(e) => updatePOI(poi.tempId, 'time', e.target.value)}
                         />

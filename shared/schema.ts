@@ -43,6 +43,12 @@ export const insertPatrolSessionSchema = createInsertSchema(patrolSessions).omit
   incidentNumber: z.string().min(1, "Incident number is required").regex(/^\d+$/, {
     message: "Incident number must contain only numbers",
   }),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: "Start time must be in 24-hour format (HH:MM)",
+  }),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: "End time must be in 24-hour format (HH:MM)",
+  }),
   startKm: z.number().min(0),
   endKm: z.number().min(0),
   driverName: z.string().min(1, "Driver name is required"),
@@ -54,7 +60,9 @@ export const insertPointOfInterestSchema = createInsertSchema(pointsOfInterest).
   createdAt: true,
 }).extend({
   location: z.string().min(1, "Location is required"),
-  time: z.string().min(1, "Time is required"),
+  time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: "Time must be in 24-hour format (HH:MM)",
+  }),
 });
 
 export type InsertPatrolSession = z.infer<typeof insertPatrolSessionSchema>;
