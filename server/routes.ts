@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPatrolSessionSchema, insertPointOfInterestSchema } from "@shared/schema";
 import { z } from "zod";
+import { sendPatrolReport } from "./email-service.js";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all patrol sessions
@@ -110,6 +111,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete point of interest" });
+    }
+  });
+
+  // Send patrol report via email
+  app.post("/api/patrol-sessions/:id/email", async (req, res) => {
+    try {
+      const { recipientEmail, senderEmail } = req.body;
+      
+      if (!recipientEmail) {
+        return res.status(400).json({ message: "Recipient email is required" });
+      }
+
+      const session = await storage.getPatrolSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ message: "Patrol session not found" });
+      }
+
+      const pois = await storage.getPointsOfInterestBySession(req.params.id);
+      
+      await sendPatrolReport(session, pois, recipientEmail, senderEmail);
+      
+      res.json({ message: "Patrol report sent successfully" });
+    } catch (error) {
+      console.error("Email sending error:", error);
+      res.status(500).json({ message: "Failed to send patrol report via email" });
     }
   });
 

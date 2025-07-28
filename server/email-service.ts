@@ -1,0 +1,319 @@
+import { Resend } from 'resend';
+import puppeteer from 'puppeteer';
+import type { PatrolSession, PointOfInterest } from '../shared/schema.js';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox']
+  });
+  
+  const page = await browser.newPage();
+  
+  // Format HHMM time for display (1430 -> 14:30)
+  const formatTime = (hhmm: string) => {
+    if (hhmm.length === 4) {
+      return `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`;
+    }
+    return hhmm;
+  };
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>MRCP Patrol Session Report</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          margin: 20px;
+          color: #333;
+          line-height: 1.4;
+        }
+        .header {
+          text-align: center;
+          border-bottom: 3px solid #2563eb;
+          padding-bottom: 15px;
+          margin-bottom: 25px;
+        }
+        .logo-area {
+          margin-bottom: 10px;
+        }
+        .title {
+          font-size: 24px;
+          font-weight: bold;
+          color: #2563eb;
+          margin: 0;
+        }
+        .subtitle {
+          font-size: 14px;
+          color: #666;
+          margin: 5px 0 0 0;
+        }
+        .section {
+          margin-bottom: 25px;
+          page-break-inside: avoid;
+        }
+        .section-title {
+          font-size: 18px;
+          font-weight: bold;
+          color: #2563eb;
+          border-bottom: 1px solid #e5e7eb;
+          padding-bottom: 5px;
+          margin-bottom: 15px;
+        }
+        .info-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 15px;
+          margin-bottom: 15px;
+        }
+        .info-item {
+          background: #f8fafc;
+          padding: 10px;
+          border-radius: 4px;
+          border-left: 3px solid #2563eb;
+        }
+        .info-label {
+          font-weight: bold;
+          color: #374151;
+          font-size: 12px;
+          text-transform: uppercase;
+          margin-bottom: 4px;
+        }
+        .info-value {
+          font-size: 16px;
+          color: #111827;
+        }
+        .poi-item {
+          background: #f8fafc;
+          padding: 12px;
+          border-radius: 4px;
+          border-left: 3px solid #16a34a;
+          margin-bottom: 10px;
+        }
+        .poi-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+        .poi-location {
+          font-weight: bold;
+          font-size: 16px;
+          color: #111827;
+        }
+        .poi-time {
+          font-family: 'Courier New', monospace;
+          font-weight: bold;
+          color: #16a34a;
+          background: white;
+          padding: 2px 6px;
+          border-radius: 3px;
+        }
+        .poi-description {
+          color: #374151;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+        .calculations {
+          background: #eff6ff;
+          padding: 15px;
+          border-radius: 6px;
+          border: 1px solid #bfdbfe;
+        }
+        .calc-row {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 8px;
+        }
+        .calc-row:last-child {
+          margin-bottom: 0;
+          font-weight: bold;
+          font-size: 16px;
+          border-top: 1px solid #bfdbfe;
+          padding-top: 8px;
+          margin-top: 8px;
+        }
+        .no-data {
+          text-align: center;
+          color: #6b7280;
+          font-style: italic;
+          padding: 20px;
+        }
+        @media print {
+          body { margin: 0; }
+          .section { page-break-inside: avoid; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="logo-area">
+          🚔
+        </div>
+        <h1 class="title">Mount Roskill Community Patrol</h1>
+        <p class="subtitle">Patrol Session Report</p>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Session Information</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Date</div>
+            <div class="info-value">${session.date}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Incident Number</div>
+            <div class="info-value">${session.incidentNumber}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Patrol Type</div>
+            <div class="info-value">${session.patrolType}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Vehicle</div>
+            <div class="info-value">${session.carNumber} (${session.carColour})</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Start Time</div>
+            <div class="info-value">${formatTime(session.startTime)}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">End Time</div>
+            <div class="info-value">${formatTime(session.endTime)}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Start Odometer</div>
+            <div class="info-value">${session.startKm} km</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">End Odometer</div>
+            <div class="info-value">${session.endKm} km</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Personnel</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Driver</div>
+            <div class="info-value">${session.driverName} (${session.driverPhone})</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Observer 1</div>
+            <div class="info-value">${session.observer1Name || 'N/A'}${session.observer1Phone ? ` (${session.observer1Phone})` : ''}</div>
+          </div>
+          ${session.observer2Name ? `
+          <div class="info-item">
+            <div class="info-label">Observer 2</div>
+            <div class="info-value">${session.observer2Name}${session.observer2Phone ? ` (${session.observer2Phone})` : ''}</div>
+          </div>` : ''}
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Patrol Summary</h2>
+        <div class="calculations">
+          <div class="calc-row">
+            <span>Total Distance:</span>
+            <span>${session.totalDistance} km</span>
+          </div>
+          <div class="calc-row">
+            <span>Total Duration:</span>
+            <span>${session.totalDuration}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Points of Interest</h2>
+        ${pois.length > 0 ? pois.map(poi => `
+          <div class="poi-item">
+            <div class="poi-header">
+              <div class="poi-location">${poi.location}</div>
+              <div class="poi-time">${formatTime(poi.time)}</div>
+            </div>
+            <div class="poi-description">${poi.comments}</div>
+          </div>
+        `).join('') : '<div class="no-data">No points of interest recorded</div>'}
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Additional Notes</h2>
+        <div class="no-data">No additional notes available</div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  await page.setContent(html);
+  
+  const pdf = await page.pdf({
+    format: 'A4',
+    printBackground: true,
+    margin: {
+      top: '20px',
+      bottom: '20px',
+      left: '20px',
+      right: '20px'
+    }
+  });
+
+  await browser.close();
+  return Buffer.from(pdf);
+}
+
+export async function sendPatrolReport(
+  session: PatrolSession, 
+  pois: PointOfInterest[], 
+  recipientEmail: string,
+  senderEmail: string = 'patrol@mrcp.nz'
+): Promise<void> {
+  try {
+    const pdfBuffer = await generatePatrolPDF(session, pois);
+    
+    const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.pdf`;
+    
+    await resend.emails.send({
+      from: senderEmail,
+      to: recipientEmail,
+      subject: `MRCP Patrol Report - ${session.incidentNumber} (${session.date})`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #2563eb;">Mount Roskill Community Patrol Report</h2>
+          
+          <p>Please find attached the patrol session report for:</p>
+          
+          <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <strong>Incident Number:</strong> ${session.incidentNumber}<br>
+            <strong>Date:</strong> ${session.date}<br>
+            <strong>Patrol Type:</strong> ${session.patrolType}<br>
+            <strong>Duration:</strong> ${session.totalDuration}<br>
+            <strong>Distance:</strong> ${session.totalDistance} km<br>
+            <strong>Personnel:</strong> ${session.driverName} (Driver), ${session.observer1Name || 'N/A'} (Observer)
+          </div>
+          
+          <p>The attached PDF contains complete details including points of interest and additional notes.</p>
+          
+          <p style="color: #666; font-size: 12px; margin-top: 30px;">
+            This report was generated automatically by the MRCP Patrol Management System.
+          </p>
+        </div>
+      `,
+      attachments: [
+        {
+          filename,
+          content: pdfBuffer,
+        },
+      ],
+    });
+  } catch (error) {
+    console.error('Failed to send patrol report email:', error);
+    throw new Error('Failed to send patrol report via email');
+  }
+}

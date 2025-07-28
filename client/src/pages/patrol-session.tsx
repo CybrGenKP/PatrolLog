@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertPatrolSessionSchema, insertPointOfInterestSchema, type InsertPatrolSession, type InsertPointOfInterest, type PointOfInterest } from "@shared/schema";
-import { Calendar, Car, Users, MapPin, Calculator, Plus, Trash2, Save, Download, RefreshCw } from "lucide-react";
+import { Calendar, Car, Users, MapPin, Calculator, Plus, Trash2, Save, Download, RefreshCw, Mail, X } from "lucide-react";
 
 export default function PatrolSession() {
   const { toast } = useToast();
@@ -181,8 +181,8 @@ export default function PatrolSession() {
       endTime: "",
       startKm: endKm || 0,
       endKm: 0,
-      carNumber: form.getValues("carNumber"),
-      carColour: form.getValues("carColour"),
+      carNumber: form.getValues("carNumber") || "",
+      carColour: form.getValues("carColour") || "",
       incidentNumber: "",
       driverName: "",
       driverPhone: "",
@@ -196,30 +196,50 @@ export default function PatrolSession() {
     setCalculations({ totalDistance: 0, totalDuration: "0h 0m" });
   };
 
-  // Export data
-  const exportData = () => {
-    const sessionData = form.getValues();
-    const exportData = {
-      session: {
-        ...sessionData,
-        incidentNumber: `P${sessionData.incidentNumber}` // Add P prefix for export
-      },
-      pointsOfInterest,
-      calculations,
-      exportedAt: new Date().toISOString(),
-    };
-    
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `patrol-session-${sessionData.date}-${sessionData.startTime}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    toast({ title: "Success", description: "Session data exported successfully" });
+  // Email form state
+  const [emailForm, setEmailForm] = useState({
+    recipientEmail: '',
+    senderEmail: 'patrol@mrcp.nz'
+  });
+  const [isEmailSending, setIsEmailSending] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(false);
+
+  // Send patrol report via email
+  const sendPatrolEmail = async () => {
+    if (!currentSessionId || !emailForm.recipientEmail) {
+      toast({
+        title: "Error",
+        description: "Please save the session first and enter a recipient email address",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsEmailSending(true);
+    try {
+      await apiRequest('POST', '/api/patrol-sessions/' + currentSessionId + '/email', emailForm);
+      
+      toast({
+        title: "Success",
+        description: "Patrol report sent via email successfully",
+      });
+      
+      // Reset email form and hide it
+      setEmailForm({
+        recipientEmail: '',
+        senderEmail: 'patrol@mrcp.nz'
+      });
+      setShowEmailForm(false);
+    } catch (error) {
+      console.error('Failed to send email:', error);
+      toast({
+        title: "Error",
+        description: "Failed to send patrol report via email",
+        variant: "destructive"
+      });
+    } finally {
+      setIsEmailSending(false);
+    }
   };
 
   return (
@@ -705,12 +725,13 @@ export default function PatrolSession() {
             
             <Button 
               type="button" 
-              onClick={exportData}
+              onClick={() => setShowEmailForm(!showEmailForm)}
               variant="outline"
-              className="border-gray-600 text-gray-600 hover:bg-gray-700 hover:text-white"
+              className="border-blue-600 text-blue-600 hover:bg-blue-700 hover:text-white"
+              disabled={!currentSessionId}
             >
-              <Download className="mr-2 h-4 w-4" />
-              Export Data
+              <Mail className="mr-2 h-4 w-4" />
+              Email Report
             </Button>
           </div>
           
@@ -728,6 +749,94 @@ export default function PatrolSession() {
             />
           </div>
         </div>
+
+        {/* Email Form */}
+        {showEmailForm && (
+          <Card className="mt-6 border-blue-200 bg-blue-50">
+            <CardHeader>
+              <CardTitle className="text-blue-800 flex items-center justify-between">
+                <span className="flex items-center">
+                  <Mail className="mr-2 h-5 w-5" />
+                  Email Patrol Report
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowEmailForm(false)}
+                  className="text-blue-600 hover:text-blue-800"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="recipientEmail" className="block text-sm font-medium text-gray-700 mb-2">
+                    Recipient Email *
+                  </Label>
+                  <Input
+                    id="recipientEmail"
+                    type="email"
+                    placeholder="supervisor@mrcp.nz"
+                    value={emailForm.recipientEmail}
+                    onChange={(e) => setEmailForm({ ...emailForm, recipientEmail: e.target.value })}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="senderEmail" className="block text-sm font-medium text-gray-700 mb-2">
+                    From Email
+                  </Label>
+                  <Input
+                    id="senderEmail"
+                    type="email"
+                    value={emailForm.senderEmail}
+                    onChange={(e) => setEmailForm({ ...emailForm, senderEmail: e.target.value })}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+              
+              <div className="mt-6 flex flex-col sm:flex-row gap-4 justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEmailForm(false)}
+                  disabled={isEmailSending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={sendPatrolEmail}
+                  disabled={isEmailSending || !emailForm.recipientEmail}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {isEmailSending ? (
+                    <>
+                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="mr-2 h-4 w-4" />
+                      Send PDF Report
+                    </>
+                  )}
+                </Button>
+              </div>
+              
+              <div className="mt-4 p-4 bg-blue-100 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>Note:</strong> This will send a professional PDF report containing all patrol session details, 
+                  points of interest, and calculations to the specified email address.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
 
       {/* Footer */}
