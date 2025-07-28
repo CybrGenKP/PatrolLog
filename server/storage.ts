@@ -45,6 +45,10 @@ export class MemStorage implements IStorage {
       totalDistance,
       totalDuration,
       createdAt: new Date(),
+      observer1Name: insertSession.observer1Name || null,
+      observer1Phone: insertSession.observer1Phone || null,
+      observer2Name: insertSession.observer2Name || null,
+      observer2Phone: insertSession.observer2Phone || null,
     };
     
     this.patrolSessions.set(id, session);
@@ -100,6 +104,7 @@ export class MemStorage implements IStorage {
       ...insertPoi,
       id,
       createdAt: new Date(),
+      comments: insertPoi.comments || "OK",
     };
     
     this.pointsOfInterest.set(id, poi);

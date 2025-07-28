@@ -60,9 +60,9 @@ export default function PatrolSession() {
   // Load last session data for carry-forward
   useEffect(() => {
     if (lastSession && !currentSessionId) {
-      form.setValue("startKm", lastSession.endKm);
-      form.setValue("carNumber", lastSession.carNumber);
-      form.setValue("carColour", lastSession.carColour);
+      form.setValue("startKm", lastSession.endKm || 0);
+      form.setValue("carNumber", lastSession.carNumber || "");
+      form.setValue("carColour", lastSession.carColour || "");
     }
   }, [lastSession, currentSessionId, form]);
 
@@ -478,7 +478,7 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="Full name" {...field} />
+                                <Input placeholder="Full name" {...field} value={field.value || ""} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -492,7 +492,7 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Phone</FormLabel>
                               <FormControl>
-                                <Input type="tel" placeholder="021 123 4567" {...field} />
+                                <Input type="tel" placeholder="021 123 4567" {...field} value={field.value || ""} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -512,7 +512,7 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="Full name" {...field} />
+                                <Input placeholder="Full name" {...field} value={field.value || ""} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -526,7 +526,7 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Phone</FormLabel>
                               <FormControl>
-                                <Input type="tel" placeholder="021 123 4567" {...field} />
+                                <Input type="tel" placeholder="021 123 4567" {...field} value={field.value || ""} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
