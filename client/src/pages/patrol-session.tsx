@@ -310,9 +310,9 @@ export default function PatrolSession() {
                           name="startTime"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Start Time</FormLabel>
+                              <FormLabel>Start Time (24hr)</FormLabel>
                               <FormControl>
-                                <Input type="time" {...field} />
+                                <Input type="time" step="60" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -324,9 +324,9 @@ export default function PatrolSession() {
                           name="endTime"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>End Time</FormLabel>
+                              <FormLabel>End Time (24hr)</FormLabel>
                               <FormControl>
-                                <Input type="time" {...field} />
+                                <Input type="time" step="60" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -615,9 +615,10 @@ export default function PatrolSession() {
                         />
                       </div>
                       <div>
-                        <Label className="block text-sm font-medium text-gray-700 mb-2">Time</Label>
+                        <Label className="block text-sm font-medium text-gray-700 mb-2">Time (24hr)</Label>
                         <Input 
                           type="time"
+                          step="60"
                           value={poi.time}
                           onChange={(e) => updatePOI(poi.tempId, 'time', e.target.value)}
                         />
