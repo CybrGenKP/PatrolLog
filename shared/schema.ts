@@ -1,0 +1,67 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const patrolSessions = pgTable("patrol_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  date: text("date").notNull(),
+  patrolType: text("patrol_type").notNull(), // morning, evening, night
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  startKm: integer("start_km").notNull(),
+  endKm: integer("end_km").notNull(),
+  carNumber: text("car_number").notNull(),
+  carColour: text("car_colour").notNull(),
+  incidentNumber: text("incident_number").notNull(),
+  driverName: text("driver_name").notNull(),
+  driverPhone: text("driver_phone").notNull(),
+  observer1Name: text("observer1_name"),
+  observer1Phone: text("observer1_phone"),
+  observer2Name: text("observer2_name"),
+  observer2Phone: text("observer2_phone"),
+  totalDistance: integer("total_distance").notNull(),
+  totalDuration: text("total_duration").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const pointsOfInterest = pgTable("points_of_interest", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sessionId: varchar("session_id").notNull().references(() => patrolSessions.id, { onDelete: "cascade" }),
+  location: text("location").notNull(),
+  time: text("time").notNull(),
+  comments: text("comments").notNull().default("OK"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertPatrolSessionSchema = createInsertSchema(patrolSessions).omit({
+  id: true,
+  totalDistance: true,
+  totalDuration: true,
+  createdAt: true,
+}).extend({
+  incidentNumber: z.string().min(1).refine((val) => val.startsWith("P"), {
+    message: "Incident number must start with 'P'",
+  }),
+  startKm: z.number().min(0),
+  endKm: z.number().min(0),
+  driverName: z.string().min(1, "Driver name is required"),
+  driverPhone: z.string().min(1, "Driver phone is required"),
+});
+
+export const insertPointOfInterestSchema = createInsertSchema(pointsOfInterest).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  location: z.string().min(1, "Location is required"),
+  time: z.string().min(1, "Time is required"),
+});
+
+export type InsertPatrolSession = z.infer<typeof insertPatrolSessionSchema>;
+export type PatrolSession = typeof patrolSessions.$inferSelect;
+export type InsertPointOfInterest = z.infer<typeof insertPointOfInterestSchema>;
+export type PointOfInterest = typeof pointsOfInterest.$inferSelect;
+
+export type PatrolSessionWithPOIs = PatrolSession & {
+  pointsOfInterest: PointOfInterest[];
+};

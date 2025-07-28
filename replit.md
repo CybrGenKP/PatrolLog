@@ -1,0 +1,112 @@
+# MRCP Patrol Management System
+
+## Overview
+
+This is a React-based web application for managing patrol sessions and points of interest for the MRCP (Maritime Radio Communication Police). The system allows users to create patrol session records, add points of interest during patrols, and manage related data. It's built with a modern tech stack featuring React frontend, Express.js backend, and PostgreSQL database integration.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **UI Library**: Shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom CSS variables for theming
+- **State Management**: React Hook Form for form handling, TanStack Query for server state
+- **Routing**: Wouter for lightweight client-side routing
+
+### Backend Architecture  
+- **Framework**: Express.js with TypeScript
+- **Runtime**: Node.js with ES modules
+- **API Style**: RESTful API endpoints
+- **Middleware**: Express middleware for JSON parsing, logging, and error handling
+- **Development**: Hot reloading with Vite integration in development mode
+
+### Data Storage
+- **Database**: PostgreSQL (configured for but not implemented in current codebase)
+- **ORM**: Drizzle ORM for type-safe database operations
+- **Connection**: Neon Database serverless driver
+- **Schema Management**: Drizzle migrations with schema defined in TypeScript
+- **Current Implementation**: In-memory storage using Map data structures for development
+
+## Key Components
+
+### Data Models
+- **Patrol Sessions**: Main entity storing patrol information including date, times, vehicle details, personnel, and calculated metrics
+- **Points of Interest**: Related entities that track specific locations and observations during patrols
+- **Schema Validation**: Zod schemas for runtime type checking and form validation
+
+### Core Features
+- **Patrol Session Management**: Create, view, and update patrol sessions with comprehensive form validation
+- **Points of Interest**: Add, edit, and remove POIs associated with patrol sessions
+- **Automatic Calculations**: Distance and duration calculations based on odometer readings and time entries
+- **Form Validation**: Client-side validation with error handling and user feedback
+- **Responsive Design**: Mobile-friendly interface with Tailwind CSS
+
+### UI Components
+- **Design System**: Consistent component library using Shadcn/ui
+- **Form Components**: React Hook Form integration with Radix UI components
+- **Notifications**: Toast notifications for user feedback
+- **Icons**: Lucide React icon library
+- **Theming**: CSS custom properties for light/dark mode support
+
+## Data Flow
+
+1. **User Input**: Forms collect patrol session and POI data
+2. **Client Validation**: Zod schemas validate data before submission
+3. **API Requests**: TanStack Query manages HTTP requests to Express API
+4. **Server Processing**: Express routes handle CRUD operations
+5. **Data Storage**: Currently uses in-memory storage, designed for PostgreSQL integration
+6. **Response Handling**: Success/error states update UI through React Query
+7. **Real-time Updates**: Query invalidation ensures fresh data display
+
+## External Dependencies
+
+### Production Dependencies
+- **@neondatabase/serverless**: PostgreSQL serverless connection driver
+- **@tanstack/react-query**: Server state management and caching
+- **@hookform/resolvers**: Form validation resolver for React Hook Form
+- **drizzle-orm**: Type-safe ORM for database operations
+- **drizzle-zod**: Integration between Drizzle and Zod for schema validation
+- **date-fns**: Date manipulation utilities
+- **class-variance-authority**: Utility for managing component variants
+- **cmdk**: Command palette component
+
+### UI Dependencies
+- **@radix-ui/***: Comprehensive set of unstyled, accessible UI primitives
+- **tailwindcss**: Utility-first CSS framework
+- **lucide-react**: Icon library
+- **embla-carousel-react**: Carousel component
+
+### Development Dependencies
+- **vite**: Build tool and development server
+- **typescript**: Type checking and compilation
+- **@replit/vite-plugin-***: Replit-specific development plugins
+
+## Deployment Strategy
+
+### Build Process
+- **Frontend**: Vite builds React app to `dist/public` directory
+- **Backend**: esbuild compiles TypeScript server to `dist/index.js`
+- **Assets**: Static files served from build directory
+
+### Environment Configuration
+- **Development**: Uses Vite dev server with Express API integration
+- **Production**: Serves static files through Express with API routes
+- **Database**: Requires `DATABASE_URL` environment variable for PostgreSQL connection
+
+### Deployment Considerations
+- **Database Setup**: PostgreSQL database must be provisioned and URL configured
+- **Schema Migration**: Run `npm run db:push` to apply database schema
+- **Static Assets**: Frontend build assets served by Express in production
+- **Error Handling**: Comprehensive error middleware for API endpoints
+- **Logging**: Request logging with duration tracking for API calls
+
+### Scaling Considerations
+- **Database**: Currently designed for single PostgreSQL instance, could be extended for read replicas
+- **Caching**: TanStack Query provides client-side caching, could add Redis for server-side caching
+- **File Storage**: No file uploads currently, would need cloud storage integration for documents/images
+- **Authentication**: No auth system implemented, would need to add user management and session handling
