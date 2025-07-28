@@ -25,6 +25,7 @@ export default function PatrolSession() {
   const currentTime = now.toLocaleTimeString('en-NZ', { 
     hour: '2-digit', 
     minute: '2-digit', 
+    hour12: false,
     timeZone: 'Pacific/Auckland' 
   });
   const currentTimeForInput = now.toTimeString().slice(0, 5);
@@ -59,7 +60,7 @@ export default function PatrolSession() {
 
   // Load last session data for carry-forward
   useEffect(() => {
-    if (lastSession && !currentSessionId) {
+    if (lastSession && !currentSessionId && typeof lastSession === 'object' && 'endKm' in lastSession) {
       form.setValue("startKm", lastSession.endKm || 0);
       form.setValue("carNumber", lastSession.carNumber || "");
       form.setValue("carColour", lastSession.carColour || "");
@@ -194,7 +195,10 @@ export default function PatrolSession() {
   const exportData = () => {
     const sessionData = form.getValues();
     const exportData = {
-      session: sessionData,
+      session: {
+        ...sessionData,
+        incidentNumber: `P${sessionData.incidentNumber}` // Add P prefix for export
+      },
       pointsOfInterest,
       calculations,
       exportedAt: new Date().toISOString(),
@@ -416,9 +420,23 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Police Incident Number</FormLabel>
                               <FormControl>
-                                <Input placeholder="P-prefix required (e.g., P2023120001)" {...field} />
+                                <div className="flex">
+                                  <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
+                                    P
+                                  </span>
+                                  <Input 
+                                    type="text"
+                                    placeholder="2025010001" 
+                                    {...field}
+                                    className="rounded-l-none"
+                                    onChange={(e) => {
+                                      const value = e.target.value.replace(/\D/g, '');
+                                      field.onChange(value);
+                                    }}
+                                  />
+                                </div>
                               </FormControl>
-                              <p className="text-xs text-gray-500 mt-1">Must start with "P"</p>
+                              <p className="text-xs text-gray-500 mt-1">Numbers only (P prefix is automatic)</p>
                               <FormMessage />
                             </FormItem>
                           )}

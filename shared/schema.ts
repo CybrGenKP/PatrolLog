@@ -40,8 +40,8 @@ export const insertPatrolSessionSchema = createInsertSchema(patrolSessions).omit
   totalDuration: true,
   createdAt: true,
 }).extend({
-  incidentNumber: z.string().min(1).refine((val) => val.startsWith("P"), {
-    message: "Incident number must start with 'P'",
+  incidentNumber: z.string().min(1, "Incident number is required").regex(/^\d+$/, {
+    message: "Incident number must contain only numbers",
   }),
   startKm: z.number().min(0),
   endKm: z.number().min(0),

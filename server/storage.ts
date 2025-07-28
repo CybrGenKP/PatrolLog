@@ -49,6 +49,8 @@ export class MemStorage implements IStorage {
       observer1Phone: insertSession.observer1Phone || null,
       observer2Name: insertSession.observer2Name || null,
       observer2Phone: insertSession.observer2Phone || null,
+      // Store incident number as just numbers (P prefix handled in frontend)
+      incidentNumber: insertSession.incidentNumber,
     };
     
     this.patrolSessions.set(id, session);
