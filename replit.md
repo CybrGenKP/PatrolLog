@@ -104,6 +104,8 @@ Preferred communication style: Simple, everyday language.
 - **Static Assets**: Frontend build assets served by Express in production
 - **Error Handling**: Comprehensive error middleware for API endpoints
 - **Logging**: Request logging with duration tracking for API calls
+- **Email Service**: Requires RESEND_API_KEY environment variable for PDF email reports
+- **PDF Generation**: Uses Puppeteer with system Chromium for professional PDF reports
 
 ### Scaling Considerations
 - **Database**: Currently designed for single PostgreSQL instance, could be extended for read replicas
