@@ -20,6 +20,7 @@ export const patrolSessions = pgTable("patrol_sessions", {
   observer1Phone: text("observer1_phone"),
   observer2Name: text("observer2_name"),
   observer2Phone: text("observer2_phone"),
+  additionalNotes: text("additional_notes"),
   totalDistance: integer("total_distance").notNull(),
   totalDuration: text("total_duration").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),

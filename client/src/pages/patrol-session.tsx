@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
@@ -49,6 +50,7 @@ export default function PatrolSession() {
       observer1Phone: "",
       observer2Name: "",
       observer2Phone: "",
+      additionalNotes: "",
     },
   });
 
@@ -222,6 +224,7 @@ export default function PatrolSession() {
       observer1Phone: "",
       observer2Name: "",
       observer2Phone: "",
+      additionalNotes: "",
     });
     setCurrentSessionId(null);
     setPointsOfInterest([]);
@@ -750,6 +753,39 @@ export default function PatrolSession() {
                 </Button>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Additional Notes */}
+        <Card className="mb-8">
+          <div className="bg-police-dark text-white px-6 py-4">
+            <h2 className="text-xl font-semibold flex items-center">
+              <Calendar className="mr-3" />
+              Additional Notes
+            </h2>
+          </div>
+          
+          <CardContent className="p-6">
+            <Form {...form}>
+              <FormField
+                control={form.control}
+                name="additionalNotes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Additional Information</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        placeholder="Enter any additional notes, observations, or important information about this patrol session..."
+                        className="min-h-[120px] resize-vertical"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Form>
           </CardContent>
         </Card>
 

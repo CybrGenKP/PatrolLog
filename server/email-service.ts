@@ -255,7 +255,11 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
 
       <div class="section">
         <h2 class="section-title">Additional Notes</h2>
-        <div class="no-data">No additional notes available</div>
+        ${session.additionalNotes ? `
+          <div class="info-item" style="background: #f0f9ff; border-left: 3px solid #0ea5e9;">
+            <div style="color: #0f172a; line-height: 1.6; white-space: pre-wrap;">${session.additionalNotes}</div>
+          </div>
+        ` : '<div class="no-data">No additional notes available</div>'}
       </div>
     </body>
     </html>
