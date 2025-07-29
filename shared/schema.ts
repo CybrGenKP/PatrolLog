@@ -41,7 +41,7 @@ export const insertPatrolSessionSchema = createInsertSchema(patrolSessions).omit
   totalDuration: true,
   createdAt: true,
 }).extend({
-  incidentNumber: z.string().min(1, "Incident number is required").regex(/^\d+$/, {
+  incidentNumber: z.string().min(1, "Incident number is required").max(20, "Incident number too long").regex(/^\d+$/, {
     message: "Incident number must contain only numbers",
   }),
   startTime: z.string().regex(/^([01]\d|2[0-3])([0-5]\d)$/, {
@@ -50,20 +50,46 @@ export const insertPatrolSessionSchema = createInsertSchema(patrolSessions).omit
   endTime: z.string().regex(/^([01]\d|2[0-3])([0-5]\d)$/, {
     message: "End time must be in 24-hour format (HHMM)",
   }),
-  startKm: z.number().min(0),
-  endKm: z.number().min(0),
-  driverName: z.string().min(1, "Driver name is required"),
-  driverPhone: z.string().min(1, "Driver phone is required"),
+  startKm: z.number().min(0).max(999999, "Odometer reading too high"),
+  endKm: z.number().min(0).max(999999, "Odometer reading too high"),
+  driverName: z.string().min(1, "Driver name is required").max(100, "Name too long").regex(/^[a-zA-Z\s\-'\.]+$/, {
+    message: "Name contains invalid characters",
+  }),
+  driverPhone: z.string().min(1, "Driver phone is required").max(20, "Phone number too long").regex(/^[\d\s\+\-\(\)]+$/, {
+    message: "Invalid phone number format",
+  }),
+  observer1Name: z.string().max(100, "Name too long").regex(/^[a-zA-Z\s\-'\.]*$/, {
+    message: "Name contains invalid characters",
+  }).optional(),
+  observer1Phone: z.string().max(20, "Phone number too long").regex(/^[\d\s\+\-\(\)]*$/, {
+    message: "Invalid phone number format",
+  }).optional(),
+  observer2Name: z.string().max(100, "Name too long").regex(/^[a-zA-Z\s\-'\.]*$/, {
+    message: "Name contains invalid characters",
+  }).optional(),
+  observer2Phone: z.string().max(20, "Phone number too long").regex(/^[\d\s\+\-\(\)]*$/, {
+    message: "Invalid phone number format",
+  }).optional(),
+  carNumber: z.string().min(1, "Car number is required").max(20, "Car number too long"),
+  carColour: z.string().min(1, "Car colour is required").max(30, "Car colour too long"),
+  additionalNotes: z.string().max(2000, "Additional notes too long").optional(),
 });
 
 export const insertPointOfInterestSchema = createInsertSchema(pointsOfInterest).omit({
   id: true,
   createdAt: true,
 }).extend({
-  location: z.string().min(1, "Location is required"),
+  location: z.string().min(1, "Location is required").max(200, "Location too long"),
   time: z.string().regex(/^([01]\d|2[0-3])([0-5]\d)$/, {
     message: "Time must be in 24-hour format (HHMM)",
   }),
+  comments: z.string().max(500, "Comments too long").default("OK"),
+});
+
+// Email validation schema
+export const emailSchema = z.object({
+  recipientEmail: z.string().email("Invalid email format").max(320, "Email too long"),
+  senderEmail: z.string().email("Invalid email format").max(320, "Email too long").optional(),
 });
 
 export type InsertPatrolSession = z.infer<typeof insertPatrolSessionSchema>;

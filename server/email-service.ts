@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import puppeteer from 'puppeteer';
 import type { PatrolSession, PointOfInterest } from '../shared/schema.js';
+import { sanitizeForPdf, truncateText } from './utils/sanitize.js';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -174,19 +175,19 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         <div class="info-grid">
           <div class="info-item">
             <div class="info-label">Date</div>
-            <div class="info-value">${session.date}</div>
+            <div class="info-value">${sanitizeForPdf(session.date)}</div>
           </div>
           <div class="info-item">
             <div class="info-label">Incident Number</div>
-            <div class="info-value">${session.incidentNumber}</div>
+            <div class="info-value">${sanitizeForPdf(session.incidentNumber)}</div>
           </div>
           <div class="info-item">
             <div class="info-label">Patrol Type</div>
-            <div class="info-value">${session.patrolType}</div>
+            <div class="info-value">${sanitizeForPdf(session.patrolType)}</div>
           </div>
           <div class="info-item">
             <div class="info-label">Vehicle</div>
-            <div class="info-value">${session.carNumber} (${session.carColour})</div>
+            <div class="info-value">${sanitizeForPdf(session.carNumber)} (${sanitizeForPdf(session.carColour)})</div>
           </div>
           <div class="info-item">
             <div class="info-label">Start Time</div>
@@ -212,16 +213,16 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         <div class="info-grid">
           <div class="info-item">
             <div class="info-label">Driver</div>
-            <div class="info-value">${session.driverName} (${session.driverPhone})</div>
+            <div class="info-value">${sanitizeForPdf(session.driverName)} (${sanitizeForPdf(session.driverPhone)})</div>
           </div>
           <div class="info-item">
             <div class="info-label">Observer 1</div>
-            <div class="info-value">${session.observer1Name || 'N/A'}${session.observer1Phone ? ` (${session.observer1Phone})` : ''}</div>
+            <div class="info-value">${sanitizeForPdf(session.observer1Name) || 'N/A'}${session.observer1Phone ? ` (${sanitizeForPdf(session.observer1Phone)})` : ''}</div>
           </div>
           ${session.observer2Name ? `
           <div class="info-item">
             <div class="info-label">Observer 2</div>
-            <div class="info-value">${session.observer2Name}${session.observer2Phone ? ` (${session.observer2Phone})` : ''}</div>
+            <div class="info-value">${sanitizeForPdf(session.observer2Name)}${session.observer2Phone ? ` (${sanitizeForPdf(session.observer2Phone)})` : ''}</div>
           </div>` : ''}
         </div>
       </div>
@@ -245,10 +246,10 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         ${pois.length > 0 ? pois.map(poi => `
           <div class="poi-item">
             <div class="poi-header">
-              <div class="poi-location">${poi.location}</div>
+              <div class="poi-location">${sanitizeForPdf(truncateText(poi.location, 100))}</div>
               <div class="poi-time">${formatTime(poi.time)}</div>
             </div>
-            <div class="poi-description">${poi.comments}</div>
+            <div class="poi-description">${sanitizeForPdf(truncateText(poi.comments, 300))}</div>
           </div>
         `).join('') : '<div class="no-data">No points of interest recorded</div>'}
       </div>
@@ -257,7 +258,7 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         <h2 class="section-title">Additional Notes</h2>
         ${session.additionalNotes ? `
           <div class="info-item" style="background: #f0f9ff; border-left: 3px solid #0ea5e9;">
-            <div style="color: #0f172a; line-height: 1.6; white-space: pre-wrap;">${session.additionalNotes}</div>
+            <div style="color: #0f172a; line-height: 1.6; white-space: pre-wrap;">${sanitizeForPdf(truncateText(session.additionalNotes, 1500))}</div>
           </div>
         ` : '<div class="no-data">No additional notes available</div>'}
       </div>

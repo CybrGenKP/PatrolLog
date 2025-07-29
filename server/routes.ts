@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPatrolSessionSchema, insertPointOfInterestSchema } from "@shared/schema";
+import { insertPatrolSessionSchema, insertPointOfInterestSchema, emailSchema } from "@shared/schema";
 import { z } from "zod";
 import { sendPatrolReport } from "./email-service.js";
 
@@ -117,11 +117,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send patrol report via email
   app.post("/api/patrol-sessions/:id/email", async (req, res) => {
     try {
-      const { recipientEmail, senderEmail } = req.body;
-      
-      if (!recipientEmail) {
-        return res.status(400).json({ message: "Recipient email is required" });
-      }
+      // Validate email addresses
+      const validatedEmailData = emailSchema.parse(req.body);
+      const { recipientEmail, senderEmail } = validatedEmailData;
 
       const session = await storage.getPatrolSession(req.params.id);
       if (!session) {
@@ -134,6 +132,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ message: "Patrol report sent successfully" });
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid email format", errors: error.errors });
+      }
       console.error("Email sending error:", error);
       res.status(500).json({ message: "Failed to send patrol report via email" });
     }

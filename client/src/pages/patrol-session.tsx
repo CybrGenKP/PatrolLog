@@ -432,7 +432,11 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Car Number</FormLabel>
                               <FormControl>
-                                <Input placeholder="e.g., MRCP-01" {...field} />
+                                <Input 
+                                  placeholder="e.g., MRCP-01" 
+                                  maxLength={20}
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -446,7 +450,11 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Car Colour</FormLabel>
                               <FormControl>
-                                <Input placeholder="e.g., White" {...field} />
+                                <Input 
+                                  placeholder="e.g., White" 
+                                  maxLength={30}
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -509,10 +517,11 @@ export default function PatrolSession() {
                                   <Input 
                                     type="text"
                                     placeholder="2025010001" 
+                                    maxLength={20}
                                     {...field}
                                     className="rounded-l-none"
                                     onChange={(e) => {
-                                      const value = e.target.value.replace(/\D/g, '');
+                                      const value = e.target.value.replace(/\D/g, '').slice(0, 20);
                                       field.onChange(value);
                                     }}
                                   />
@@ -544,7 +553,11 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Driver Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="Full name" {...field} />
+                                <Input 
+                                  placeholder="Full name" 
+                                  maxLength={100}
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -558,7 +571,12 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Driver Phone</FormLabel>
                               <FormControl>
-                                <Input type="tel" placeholder="021 123 4567" {...field} />
+                                <Input 
+                                  type="tel" 
+                                  placeholder="021 123 4567" 
+                                  maxLength={20}
+                                  {...field} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -578,7 +596,12 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="Full name" {...field} value={field.value || ""} />
+                                <Input 
+                                  placeholder="Full name" 
+                                  maxLength={100}
+                                  {...field} 
+                                  value={field.value || ""} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -592,7 +615,13 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Phone</FormLabel>
                               <FormControl>
-                                <Input type="tel" placeholder="021 123 4567" {...field} value={field.value || ""} />
+                                <Input 
+                                  type="tel" 
+                                  placeholder="021 123 4567" 
+                                  maxLength={20}
+                                  {...field} 
+                                  value={field.value || ""} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -612,7 +641,12 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="Full name" {...field} value={field.value || ""} />
+                                <Input 
+                                  placeholder="Full name" 
+                                  maxLength={100}
+                                  {...field} 
+                                  value={field.value || ""} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -626,7 +660,13 @@ export default function PatrolSession() {
                             <FormItem>
                               <FormLabel>Phone</FormLabel>
                               <FormControl>
-                                <Input type="tel" placeholder="021 123 4567" {...field} value={field.value || ""} />
+                                <Input 
+                                  type="tel" 
+                                  placeholder="021 123 4567" 
+                                  maxLength={20}
+                                  {...field} 
+                                  value={field.value || ""} 
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -684,6 +724,7 @@ export default function PatrolSession() {
                         <Label className="block text-sm font-medium text-gray-700 mb-2">Point of Interest</Label>
                         <Input 
                           placeholder="e.g., Mount Roskill School"
+                          maxLength={200}
                           value={poi.location}
                           onChange={(e) => updatePOI(poi.tempId, 'location', e.target.value)}
                         />
@@ -708,6 +749,7 @@ export default function PatrolSession() {
                         <div className="flex">
                           <Input 
                             placeholder="OK"
+                            maxLength={500}
                             value={poi.comments}
                             onChange={(e) => updatePOI(poi.tempId, 'comments', e.target.value)}
                             className="rounded-r-none"
@@ -777,6 +819,7 @@ export default function PatrolSession() {
                       <Textarea
                         {...field}
                         value={field.value || ""}
+                        maxLength={2000}
                         placeholder="Enter any additional notes, observations, or important information about this patrol session..."
                         className="min-h-[120px] resize-vertical"
                       />
@@ -867,6 +910,7 @@ export default function PatrolSession() {
                     id="recipientEmail"
                     type="email"
                     placeholder="supervisor@mrcp.nz"
+                    maxLength={320}
                     value={emailForm.recipientEmail}
                     onChange={(e) => setEmailForm({ ...emailForm, recipientEmail: e.target.value })}
                     className="w-full"
@@ -879,6 +923,7 @@ export default function PatrolSession() {
                   <Input
                     id="senderEmail"
                     type="email"
+                    maxLength={320}
                     value={emailForm.senderEmail}
                     onChange={(e) => setEmailForm({ ...emailForm, senderEmail: e.target.value })}
                     className="w-full"
