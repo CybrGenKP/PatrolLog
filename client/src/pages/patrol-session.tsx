@@ -67,6 +67,34 @@ export default function PatrolSession() {
     }
   }, [lastSession, currentSessionId, form]);
 
+  // Watch patrol type for automatic time population
+  const patrolType = form.watch("patrolType");
+  
+  useEffect(() => {
+    if (patrolType) {
+      const timePresets = {
+        "Morning": { startTime: "1400", endTime: "1700" },
+        "Evening": { startTime: "2000", endTime: "2300" },
+        "Night": { startTime: "0000", endTime: "0300" }
+      };
+      
+      const preset = timePresets[patrolType as keyof typeof timePresets];
+      if (preset) {
+        // Only set times if they're currently empty or match a previous preset
+        const currentStart = form.getValues("startTime");
+        const currentEnd = form.getValues("endTime");
+        
+        const shouldUpdate = !currentStart || !currentEnd || 
+          Object.values(timePresets).some(p => p.startTime === currentStart && p.endTime === currentEnd);
+        
+        if (shouldUpdate) {
+          form.setValue("startTime", preset.startTime);
+          form.setValue("endTime", preset.endTime);
+        }
+      }
+    }
+  }, [patrolType, form]);
+
   // Watch form values for calculations
   const watchedValues = form.watch(["startKm", "endKm", "startTime", "endTime"]);
 
