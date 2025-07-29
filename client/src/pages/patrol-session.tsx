@@ -159,15 +159,18 @@ export default function PatrolSession() {
 
   // Save session
   const handleSaveSession = async (data: InsertPatrolSession) => {
-    if (!currentSessionId) {
-      await createSessionMutation.mutateAsync(data);
+    let sessionId = currentSessionId;
+    
+    if (!sessionId) {
+      const session = await createSessionMutation.mutateAsync(data);
+      sessionId = session.id;
     }
     
     // Save all POIs
     for (const poi of pointsOfInterest) {
-      if (currentSessionId) {
+      if (sessionId) {
         await createPOIMutation.mutateAsync({
-          sessionId: currentSessionId,
+          sessionId: sessionId,
           location: poi.location,
           time: poi.time,
           comments: poi.comments,
@@ -655,19 +658,11 @@ export default function PatrolSession() {
 
         {/* Points of Interest */}
         <Card>
-          <div className="bg-police-dark text-white px-6 py-4 flex items-center justify-between">
+          <div className="bg-police-dark text-white px-6 py-4">
             <h2 className="text-xl font-semibold flex items-center">
               <MapPin className="mr-3" />
               Points of Interest
             </h2>
-            <Button 
-              type="button" 
-              onClick={addNewPOI}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add POI
-            </Button>
           </div>
 
           <CardContent className="p-6">
@@ -679,7 +674,7 @@ export default function PatrolSession() {
               </div>
             ) : (
               <div className="space-y-4">
-                {pointsOfInterest.map((poi) => (
+                {pointsOfInterest.map((poi, index) => (
                   <div key={poi.tempId} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
@@ -724,8 +719,35 @@ export default function PatrolSession() {
                         </div>
                       </div>
                     </div>
+                    
+                    {/* Add POI button positioned after each POI entry */}
+                    <div className="mt-4 flex justify-center">
+                      <Button 
+                        type="button" 
+                        onClick={addNewPOI}
+                        variant="outline"
+                        className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Add Another POI
+                      </Button>
+                    </div>
                   </div>
                 ))}
+              </div>
+            )}
+            
+            {/* Initial Add POI button when no POIs exist */}
+            {pointsOfInterest.length === 0 && (
+              <div className="flex justify-center mt-4">
+                <Button 
+                  type="button" 
+                  onClick={addNewPOI}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add POI
+                </Button>
               </div>
             )}
           </CardContent>
