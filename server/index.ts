@@ -2,6 +2,45 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
+// Environment variable validation for production
+function validateEnvironment() {
+  const requiredEnvVars = [
+    'DATABASE_URL'
+  ];
+
+  // In production, these additional secrets are required
+  if (process.env.NODE_ENV === 'production') {
+    requiredEnvVars.push('RESEND_API_KEY');
+    // SESSION_SECRET would be needed for session management if implemented
+    // requiredEnvVars.push('SESSION_SECRET');
+  }
+
+  const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
+  
+  if (missingVars.length > 0) {
+    console.error('❌ Missing required environment variables:');
+    missingVars.forEach(varName => {
+      console.error(`   - ${varName}`);
+    });
+    console.error('\nPlease configure these environment variables and restart the server.');
+    
+    if (process.env.NODE_ENV === 'production') {
+      console.error('\nFor production deployment:');
+      console.error('- Add DATABASE_URL to your deployment secrets');
+      console.error('- Add RESEND_API_KEY to your deployment secrets');
+      console.error('- Ensure your database is properly provisioned');
+      process.exit(1);
+    } else {
+      console.warn('\n⚠️  Continuing in development mode with missing variables...');
+    }
+  } else {
+    console.log('✅ All required environment variables are configured');
+  }
+}
+
+// Validate environment on startup
+validateEnvironment();
+
 const app = express();
 
 // Security headers

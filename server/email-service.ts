@@ -3,7 +3,18 @@ import puppeteer from 'puppeteer';
 import type { PatrolSession, PointOfInterest } from '../shared/schema.js';
 import { sanitizeForPdf, truncateText } from './utils/sanitize.js';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize Resend with error handling
+let resend: Resend | null = null;
+try {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn('⚠️  RESEND_API_KEY not configured - email functionality will not work');
+  } else {
+    resend = new Resend(process.env.RESEND_API_KEY);
+    console.log('✅ Email service initialized successfully');
+  }
+} catch (error) {
+  console.error('❌ Failed to initialize email service:', error);
+}
 
 export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
   const browser = await puppeteer.launch({
@@ -290,6 +301,10 @@ export async function sendPatrolReport(
   senderEmail: string = 'patrol@mrcp.nz'
 ): Promise<void> {
   try {
+    if (!resend) {
+      throw new Error('Email service not configured. Please set RESEND_API_KEY environment variable.');
+    }
+
     const pdfBuffer = await generatePatrolPDF(session, pois);
     
     const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.pdf`;
