@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { insertPatrolSessionSchema, insertPointOfInterestSchema, type InsertPatrolSession, type InsertPointOfInterest, type PointOfInterest } from "@shared/schema";
+import { insertPatrolSessionSchema, insertPointOfInterestSchema, type InsertPatrolSession, type InsertPointOfInterest, type PointOfInterest, type PatrolSession } from "@shared/schema";
 import { Calendar, Car, Users, MapPin, Calculator, Plus, Trash2, Save, Download, RefreshCw, Mail, X } from "lucide-react";
 
 export default function PatrolSession() {
@@ -61,9 +61,10 @@ export default function PatrolSession() {
   // Load last session data for carry-forward
   useEffect(() => {
     if (lastSession && !currentSessionId && typeof lastSession === 'object' && 'endKm' in lastSession) {
-      form.setValue("startKm", lastSession.endKm || 0);
-      form.setValue("carNumber", lastSession.carNumber || "");
-      form.setValue("carColour", lastSession.carColour || "");
+      const session = lastSession as PatrolSession;
+      form.setValue("startKm", session.endKm || 0);
+      form.setValue("carNumber", session.carNumber || "");
+      form.setValue("carColour", session.carColour || "");
     }
   }, [lastSession, currentSessionId, form]);
 
@@ -73,9 +74,9 @@ export default function PatrolSession() {
   useEffect(() => {
     if (patrolType) {
       const timePresets = {
-        "Morning": { startTime: "1400", endTime: "1700" },
-        "Evening": { startTime: "2000", endTime: "2300" },
-        "Night": { startTime: "0000", endTime: "0300" }
+        "morning": { startTime: "1400", endTime: "1700" },
+        "evening": { startTime: "2000", endTime: "2300" },
+        "night": { startTime: "0000", endTime: "0300" }
       };
       
       const preset = timePresets[patrolType as keyof typeof timePresets];
