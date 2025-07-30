@@ -68,12 +68,14 @@ function generateTextReport(session: PatrolSession, pois: PointOfInterest[]): st
   };
 
   let report = `MOUNT ROSKILL COMMUNITY PATROL REPORT
-${'='.repeat(50)}
+${'='.repeat(60)}
 
 SESSION INFORMATION:
 Date: ${sanitizeForPdf(session.date)}
 Incident Number: ${sanitizeForPdf(session.incidentNumber)}
 Patrol Type: ${sanitizeForPdf(session.patrolType)}
+
+PERSONNEL:
 Driver: ${sanitizeForPdf(session.driverName)}
 Observer 1: ${sanitizeForPdf(session.observer1Name)}`;
 
@@ -83,35 +85,53 @@ Observer 1: ${sanitizeForPdf(session.observer1Name)}`;
 
   report += `
 
-SUMMARY:
-Total Distance: ${session.totalDistance} km
+PATROL TIMES:
+Start Time: ${formatTime(session.startTime)}
+End Time: ${formatTime(session.endTime)}
 Total Duration: ${session.totalDuration}
 
+VEHICLE DETAILS:
+Car Number: ${sanitizeForPdf(session.carNumber)}
+Car Colour: ${sanitizeForPdf(session.carColour)}
+Start Odometer: ${session.startKm} km
+End Odometer: ${session.endKm} km
+Total Distance: ${session.totalDistance} km
+
 POINTS OF INTEREST:
-${'-'.repeat(30)}`;
+${'-'.repeat(40)}`;
 
   if (pois.length > 0) {
     pois.forEach((poi, index) => {
       report += `
-${index + 1}. ${sanitizeForPdf(poi.location)} - ${formatTime(poi.time)}
-   ${sanitizeForPdf(poi.comments)}`;
+
+${index + 1}. Location: ${sanitizeForPdf(poi.location)}
+   Time: ${formatTime(poi.time)}
+   Details: ${sanitizeForPdf(poi.comments)}`;
     });
   } else {
-    report += '\nNo points of interest recorded';
+    report += '\nNo points of interest recorded during this patrol';
   }
 
   if (session.additionalNotes) {
     report += `
 
 ADDITIONAL NOTES:
-${'-'.repeat(30)}
+${'-'.repeat(40)}
 ${sanitizeForPdf(session.additionalNotes)}`;
   }
 
   report += `
 
-${'='.repeat(50)}
-Report generated: ${new Date().toLocaleString()}`;
+SUMMARY FOR POLICE RECORDS:
+${'-'.repeat(40)}
+Patrol conducted on ${sanitizeForPdf(session.date)} from ${formatTime(session.startTime)} to ${formatTime(session.endTime)}
+Vehicle travelled ${session.totalDistance} km covering designated patrol routes
+${pois.length} point(s) of interest recorded requiring potential follow-up
+Personnel: ${sanitizeForPdf(session.driverName)} (Driver), ${sanitizeForPdf(session.observer1Name)} (Observer)${session.observer2Name ? `, ${sanitizeForPdf(session.observer2Name)} (Observer 2)` : ''}
+
+${'='.repeat(60)}
+Report generated: ${new Date().toLocaleString()}
+Mount Roskill Community Patrol Management System`;
 
   return report;
 }
@@ -154,68 +174,42 @@ async function generatePDFInternal(session: PatrolSession, pois: PointOfInterest
   
   let browser;
   try {
+    console.log('📄 Launching browser with minimal configuration...');
     browser = await puppeteer.launch({
       headless: true,
-      executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium',
-      protocolTimeout: 120000, // 2 minutes for protocol operations
       args: [
-        '--no-sandbox', 
+        '--no-sandbox',
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
         '--no-first-run',
-        '--no-zygote',
-        '--single-process',
         '--disable-gpu',
-        '--disable-background-timer-throttling',
-        '--disable-backgrounding-occluded-windows',
-        '--disable-renderer-backgrounding',
-        '--disable-features=TranslateUI,VizDisplayCompositor,AudioServiceOutOfProcess',
-        '--disable-ipc-flooding-protection',
-        '--disable-background-networking',
-        '--disable-default-apps',
+        '--single-process',
         '--disable-extensions',
-        '--disable-sync',
         '--disable-plugins',
         '--disable-images',
-        '--disable-javascript',
-        '--disable-plugins-discovery',
-        '--metrics-recording-only',
-        '--no-default-browser-check',
-        '--no-pings',
-        '--password-store=basic',
-        '--use-mock-keychain',
-        '--disable-web-security',
-        '--virtual-time-budget=60000'
+        '--disable-javascript'
       ],
-      timeout: 45000 // 45 seconds for browser launch
+      timeout: 20000, // Faster failure for quicker fallback
+      protocolTimeout: 30000 // Shorter protocol timeout
     });
+    console.log('📄 Browser launched successfully');
   } catch (launchError) {
     console.error('❌ Browser launch failed:', launchError);
     throw new Error(`Browser launch failed: ${launchError instanceof Error ? launchError.message : 'Unknown error'}`);
   }
   
+  console.log('📄 Creating new page...');
   const page = await browser.newPage();
   
-  // Set longer timeouts for production stability
-  page.setDefaultTimeout(60000); // 60 seconds for page operations
-  page.setDefaultNavigationTimeout(60000); // 60 seconds for navigation
+  // Set shorter timeouts for quicker failures
+  page.setDefaultTimeout(20000); // 20 seconds
+  page.setDefaultNavigationTimeout(20000); // 20 seconds
   
-  try {
-    console.log('📄 Configuring page for PDF generation...');
-    
-    // Set viewport first (faster operation)
-    await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
-    
-    // Set user agent (might timeout in production)
-    await page.setUserAgent('Mozilla/5.0 (Linux; x86_64) AppleWebKit/537.36 KHTML PDF Generator').catch(err => {
-      console.warn('⚠️ Could not set user agent:', err.message);
-    });
-    
-    console.log('📄 Page configured successfully');
-  } catch (configError) {
-    console.warn('⚠️ Some page configuration failed, continuing anyway:', configError instanceof Error ? configError.message : 'Unknown error');
-  }
+  console.log('📄 Page created, minimal configuration...');
+  // Skip complex page configuration that might cause context destruction
+  await page.setViewport({ width: 1200, height: 800 });
+  
+  console.log('📄 Page configured successfully');
   
   // Format HHMM time for display (1430 -> 14:30)
   const formatTime = (hhmm: string) => {
@@ -461,13 +455,13 @@ async function generatePDFInternal(session: PatrolSession, pois: PointOfInterest
   `;
 
   try {
-    console.log('📄 Setting page content...');
+    console.log('📄 Setting page content with minimal wait...');
     await page.setContent(html, {
-      waitUntil: 'domcontentloaded', // Don't wait for all resources
-      timeout: 45000 // 45 seconds timeout for content loading
+      waitUntil: 'networkidle0', // Wait for network to be idle
+      timeout: 15000 // Shorter timeout for faster fallback
     });
     
-    console.log('📄 Generating PDF...');
+    console.log('📄 Generating PDF with basic settings...');
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,
@@ -477,7 +471,7 @@ async function generatePDFInternal(session: PatrolSession, pois: PointOfInterest
         left: '20px',
         right: '20px'
       },
-      timeout: 60000 // 60 seconds timeout for PDF generation
+      timeout: 15000 // Shorter timeout for PDF generation
     });
 
     console.log('📄 PDF generated successfully, closing browser...');
