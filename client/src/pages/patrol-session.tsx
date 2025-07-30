@@ -234,7 +234,7 @@ export default function PatrolSession() {
   // Email form state
   const [emailForm, setEmailForm] = useState({
     recipientEmail: '',
-    senderEmail: 'patrol@mrcp.nz'
+    senderEmail: 'onboarding@resend.dev'
   });
   const [isEmailSending, setIsEmailSending] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);

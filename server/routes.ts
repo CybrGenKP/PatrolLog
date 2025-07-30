@@ -116,26 +116,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Send patrol report via email
   app.post("/api/patrol-sessions/:id/email", async (req, res) => {
+    console.log('📧 Email API endpoint called for session:', req.params.id);
+    console.log('📧 Request body:', req.body);
+    
     try {
       // Validate email addresses
       const validatedEmailData = emailSchema.parse(req.body);
       const { recipientEmail, senderEmail } = validatedEmailData;
+      console.log('✅ Email data validated successfully');
 
       const session = await storage.getPatrolSession(req.params.id);
       if (!session) {
+        console.error('❌ Patrol session not found:', req.params.id);
         return res.status(404).json({ message: "Patrol session not found" });
       }
+      console.log('✅ Patrol session found:', session.incidentNumber);
 
       const pois = await storage.getPointsOfInterestBySession(req.params.id);
+      console.log('✅ Found', pois.length, 'points of interest');
       
       await sendPatrolReport(session, pois, recipientEmail, senderEmail);
+      console.log('✅ Email sent successfully from API route');
       
       res.json({ message: "Patrol report sent successfully" });
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error('❌ Email validation error:', error.errors);
         return res.status(400).json({ message: "Invalid email format", errors: error.errors });
       }
-      console.error("Email sending error:", error);
+      
+      console.error("❌ Email sending error in API route:", error);
+      
+      // Provide more specific error messages
+      if (error instanceof Error) {
+        if (error.message.includes('Email service not configured')) {
+          return res.status(500).json({ message: "Email service not configured - missing API key" });
+        }
+        if (error.message.includes('Failed to send patrol report')) {
+          return res.status(500).json({ message: "Failed to send email - check API key and network connection" });
+        }
+      }
+      
       res.status(500).json({ message: "Failed to send patrol report via email" });
     }
   });

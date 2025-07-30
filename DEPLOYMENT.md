@@ -52,7 +52,21 @@ The application will check for required environment variables on startup:
 1. Sign up for a Resend account at https://resend.com
 2. Create an API key in your Resend dashboard
 3. Add the API key to your deployment secrets as `RESEND_API_KEY`
-4. Verify the email functionality works by testing a patrol report export
+4. **Important**: For production use, verify your email domain:
+   - Go to https://resend.com/domains
+   - Add your domain (e.g., mrcp.nz)
+   - Follow DNS verification steps
+   - Update the sender email in the application to use your verified domain
+5. Test the email functionality with a patrol report export
+
+### Email Domain Verification
+
+**Development/Testing**: The current setup uses `onboarding@resend.dev` which works with any Resend API key but can only send emails to the account owner's verified email address.
+
+**Production**: To send emails to any recipient, you must:
+- Verify your own domain at resend.com/domains
+- Update the default sender email in the application code
+- Configure DNS records as required by Resend
 
 ## Troubleshooting Deployment Errors
 

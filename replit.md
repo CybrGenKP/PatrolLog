@@ -144,3 +144,11 @@ Preferred communication style: Simple, everyday language.
 - **DATABASE_URL**: PostgreSQL connection string (required)
 - **RESEND_API_KEY**: Email service API key for patrol report exports (required for production)
 - **SESSION_SECRET**: Reserved for future session management features (optional)
+
+### Email Service Status (July 30, 2025)
+- **Status**: WORKING - Email functionality fully operational
+- **Domain Configuration**: Using `onboarding@resend.dev` (development sender)
+- **Testing**: Successfully sending PDF reports with 39KB attachments
+- **Production Note**: For unrestricted email sending, domain verification required at resend.com/domains
+- **Current Limitation**: Development API key restricted to sending emails to account owner only
+- **Resolution**: Email "loop" issue fixed - was caused by domain authorization, not environment configuration

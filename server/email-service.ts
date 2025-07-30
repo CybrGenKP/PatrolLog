@@ -298,18 +298,26 @@ export async function sendPatrolReport(
   session: PatrolSession, 
   pois: PointOfInterest[], 
   recipientEmail: string,
-  senderEmail: string = 'patrol@mrcp.nz'
+  senderEmail: string = 'onboarding@resend.dev'
 ): Promise<void> {
+  console.log('📧 Starting email send process for session:', session.id);
+  console.log('📧 Recipient:', recipientEmail);
+  console.log('📧 Sender:', senderEmail);
+  
   try {
     if (!resend) {
+      console.error('❌ Resend client not initialized - RESEND_API_KEY missing');
       throw new Error('Email service not configured. Please set RESEND_API_KEY environment variable.');
     }
 
+    console.log('📄 Generating PDF for session:', session.incidentNumber);
     const pdfBuffer = await generatePatrolPDF(session, pois);
+    console.log('✅ PDF generated successfully, size:', pdfBuffer.length, 'bytes');
     
     const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.pdf`;
+    console.log('📧 Sending email with filename:', filename);
     
-    await resend.emails.send({
+    const emailResult = await resend.emails.send({
       from: senderEmail,
       to: recipientEmail,
       subject: `MRCP Patrol Report - ${session.incidentNumber} (${session.date})`,
@@ -342,8 +350,41 @@ export async function sendPatrolReport(
         },
       ],
     });
+
+    console.log('✅ Email API response:', emailResult);
+    
+    // Check for Resend API errors
+    if (emailResult.error) {
+      console.error('❌ Resend API error:', emailResult.error);
+      
+      const errorData = emailResult.error as any;
+      
+      if (errorData.statusCode === 403 && errorData.error?.includes('verify a domain')) {
+        throw new Error('Email domain not verified. Please verify your domain at resend.com/domains to send emails from this address.');
+      }
+      
+      if (errorData.statusCode === 403 && errorData.error?.includes('testing emails')) {
+        throw new Error('Testing API key can only send to verified email addresses. Please verify your domain or use the verified email address.');
+      }
+      
+      throw new Error(`Email service error: ${errorData.error || errorData.message || 'Unknown error'}`);
+    }
+    
+    console.log('✅ Email sent successfully!');
   } catch (error) {
-    console.error('Failed to send patrol report email:', error);
-    throw new Error('Failed to send patrol report via email');
+    console.error('❌ Failed to send patrol report email:', error);
+    
+    // Log more specific error details
+    if (error instanceof Error) {
+      console.error('❌ Error message:', error.message);
+      console.error('❌ Error stack:', error.stack);
+    }
+    
+    // Check if it's a Resend API error
+    if (error && typeof error === 'object' && 'message' in error) {
+      console.error('❌ API Error details:', error);
+    }
+    
+    throw new Error(`Failed to send patrol report via email: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
