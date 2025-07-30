@@ -92,15 +92,48 @@ function generateSimpleHtmlReport(session: PatrolSession, pois: PointOfInterest[
   `;
 }
 
+// Timeout wrapper function that forces fallback after maximum time
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, fallbackFn: () => T): Promise<T> {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => {
+      console.log(`⏰ Operation timed out after ${timeoutMs}ms, using fallback`);
+      resolve(fallbackFn());
+    }, timeoutMs);
+
+    promise.then((result) => {
+      clearTimeout(timeout);
+      resolve(result);
+    }).catch((error) => {
+      clearTimeout(timeout);
+      console.log(`❌ Operation failed: ${error.message}, using fallback`);
+      resolve(fallbackFn());
+    });
+  });
+}
+
 export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
-  console.log('📄 Starting PDF generation with enhanced timeout settings...');
+  console.log('📄 Starting PDF generation with enhanced timeout settings and fallback...');
+  
+  // Create fallback function
+  const createFallback = () => {
+    console.log('📄 Creating HTML fallback report...');
+    const htmlContent = generateSimpleHtmlReport(session, pois);
+    return Buffer.from(htmlContent, 'utf-8');
+  };
+  
+  // Wrap the entire PDF generation process with a hard timeout
+  return withTimeout(generatePDFInternal(session, pois), 90000, createFallback); // 90 second hard limit
+}
+
+async function generatePDFInternal(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
+  console.log('📄 Starting internal PDF generation...');
   
   let browser;
   try {
     browser = await puppeteer.launch({
       headless: true,
       executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium',
-      protocolTimeout: 45000, // 45 seconds for protocol operations
+      protocolTimeout: 120000, // 2 minutes for protocol operations
       args: [
         '--no-sandbox', 
         '--disable-setuid-sandbox',
@@ -113,34 +146,36 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         '--disable-background-timer-throttling',
         '--disable-backgrounding-occluded-windows',
         '--disable-renderer-backgrounding',
-        '--disable-features=TranslateUI',
+        '--disable-features=TranslateUI,VizDisplayCompositor,AudioServiceOutOfProcess',
         '--disable-ipc-flooding-protection',
         '--disable-background-networking',
         '--disable-default-apps',
         '--disable-extensions',
         '--disable-sync',
+        '--disable-plugins',
+        '--disable-images',
+        '--disable-javascript',
+        '--disable-plugins-discovery',
         '--metrics-recording-only',
         '--no-default-browser-check',
         '--no-pings',
         '--password-store=basic',
         '--use-mock-keychain',
         '--disable-web-security',
-        '--disable-features=VizDisplayCompositor'
+        '--virtual-time-budget=60000'
       ],
-      timeout: 25000 // 25 seconds for browser launch
+      timeout: 45000 // 45 seconds for browser launch
     });
   } catch (launchError) {
-    console.error('❌ Browser launch failed, falling back to simple HTML generation:', launchError);
-    // In case of browser launch failure, return simplified HTML as text
-    const htmlContent = generateSimpleHtmlReport(session, pois);
-    return Buffer.from(htmlContent, 'utf-8');
+    console.error('❌ Browser launch failed:', launchError);
+    throw new Error(`Browser launch failed: ${launchError instanceof Error ? launchError.message : 'Unknown error'}`);
   }
   
   const page = await browser.newPage();
   
-  // Set shorter timeouts for individual operations to prevent hanging
-  page.setDefaultTimeout(15000); // 15 seconds for page operations
-  page.setDefaultNavigationTimeout(15000); // 15 seconds for navigation
+  // Set longer timeouts for production stability
+  page.setDefaultTimeout(60000); // 60 seconds for page operations
+  page.setDefaultNavigationTimeout(60000); // 60 seconds for navigation
   
   try {
     console.log('📄 Configuring page for PDF generation...');
@@ -405,7 +440,7 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
     console.log('📄 Setting page content...');
     await page.setContent(html, {
       waitUntil: 'domcontentloaded', // Don't wait for all resources
-      timeout: 12000 // 12 seconds timeout for content loading
+      timeout: 45000 // 45 seconds timeout for content loading
     });
     
     console.log('📄 Generating PDF...');
@@ -418,7 +453,7 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
         left: '20px',
         right: '20px'
       },
-      timeout: 15000 // 15 seconds timeout for PDF generation
+      timeout: 60000 // 60 seconds timeout for PDF generation
     });
 
     console.log('📄 PDF generated successfully, closing browser...');
@@ -435,17 +470,7 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
       console.error('❌ Failed to close browser:', closeError);
     }
     
-    // If PDF generation fails, fall back to HTML report
-    if (error instanceof Error && (
-      error.message.includes('timeout') || 
-      error.message.includes('Network.enable') ||
-      error.message.includes('protocolTimeout')
-    )) {
-      console.log('📄 Falling back to HTML report due to timeout...');
-      const htmlContent = generateSimpleHtmlReport(session, pois);
-      return Buffer.from(htmlContent, 'utf-8');
-    }
-    
+    // For any error in internal PDF generation, let the outer timeout wrapper handle it
     throw new Error(`PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
