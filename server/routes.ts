@@ -114,6 +114,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test email configuration endpoint
+  app.get("/api/email/test", async (req, res) => {
+    try {
+      const { testEmailService } = await import('./email-service.js');
+      const result = await testEmailService();
+      
+      // Add more environmental context
+      const debugInfo = {
+        ...result,
+        environment: {
+          nodeEnv: process.env.NODE_ENV,
+          hasResendKey: !!process.env.RESEND_API_KEY,
+          keyLength: process.env.RESEND_API_KEY?.length || 0,
+          keyFormat: process.env.RESEND_API_KEY?.startsWith('re_') ? 'valid' : 'invalid',
+          timestamp: new Date().toISOString()
+        }
+      };
+      
+      if (result.success) {
+        res.json(debugInfo);
+      } else {
+        res.status(500).json(debugInfo);
+      }
+    } catch (error: any) {
+      console.error('❌ Email test failed:', error);
+      res.status(500).json({ 
+        success: false,
+        message: "Email configuration test failed",
+        error: error.message,
+        environment: {
+          nodeEnv: process.env.NODE_ENV,
+          hasResendKey: !!process.env.RESEND_API_KEY,
+          timestamp: new Date().toISOString()
+        }
+      });
+    }
+  });
+
+  // Simple email test endpoint (sends actual test email)
+  app.post("/api/email/test-send", async (req, res) => {
+    try {
+      const { recipientEmail } = req.body;
+      if (!recipientEmail) {
+        return res.status(400).json({ message: "recipientEmail is required" });
+      }
+
+      console.log('🧪 Attempting to send test email to:', recipientEmail);
+      
+      const { Resend } = await import('resend');
+      if (!process.env.RESEND_API_KEY) {
+        return res.status(500).json({ message: "RESEND_API_KEY not configured" });
+      }
+
+      const testResend = new Resend(process.env.RESEND_API_KEY);
+      
+      const result = await testResend.emails.send({
+        from: 'info@cybrgen.nz',
+        to: recipientEmail,
+        subject: 'MRCP App - Email Service Test',
+        html: `
+          <div style="font-family: Arial, sans-serif; padding: 20px;">
+            <h2 style="color: #2563eb;">Email Service Test</h2>
+            <p>This is a test email from the Mount Roskill Community Patrol application.</p>
+            <p><strong>Test Date:</strong> ${new Date().toISOString()}</p>
+            <p><strong>Environment:</strong> ${process.env.NODE_ENV || 'unknown'}</p>
+            <p>If you received this email, the email service is working correctly.</p>
+          </div>
+        `
+      });
+
+      console.log('✅ Test email sent successfully:', result);
+      
+      if (result.error) {
+        return res.status(500).json({ 
+          success: false,
+          message: "Test email failed", 
+          error: result.error 
+        });
+      }
+
+      res.json({ 
+        success: true,
+        message: "Test email sent successfully",
+        emailId: result.data?.id
+      });
+
+    } catch (error: any) {
+      console.error('❌ Test email failed:', error);
+      res.status(500).json({ 
+        success: false,
+        message: "Test email failed", 
+        error: error.message,
+        details: error
+      });
+    }
+  });
+
   // Send patrol report via email
   app.post("/api/patrol-sessions/:id/email", async (req, res) => {
     console.log('📧 Email API endpoint called for session:', req.params.id);
@@ -147,17 +244,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.error("❌ Email sending error in API route:", error);
       
-      // Provide more specific error messages
+      // Provide more specific error messages based on the actual error
       if (error instanceof Error) {
+        console.error('❌ Detailed error message:', error.message);
+        
         if (error.message.includes('Email service not configured')) {
           return res.status(500).json({ message: "Email service not configured - missing API key" });
         }
-        if (error.message.includes('Failed to send patrol report')) {
-          return res.status(500).json({ message: "Failed to send email - check API key and network connection" });
+        if (error.message.includes('API key invalid') || error.message.includes('unauthorized')) {
+          return res.status(500).json({ message: `Email API authentication failed: ${error.message}` });
         }
+        if (error.message.includes('domain verification') || error.message.includes('verify a domain')) {
+          return res.status(500).json({ message: `Email domain verification required: ${error.message}` });
+        }
+        if (error.message.includes('network') || error.message.includes('connectivity')) {
+          return res.status(500).json({ message: `Network connectivity issue: ${error.message}` });
+        }
+        if (error.message.includes('Resend API error')) {
+          return res.status(500).json({ message: `Email service error: ${error.message}` });
+        }
+        
+        // Pass through any other specific error messages
+        return res.status(500).json({ message: `Email sending failed: ${error.message}` });
       }
       
-      res.status(500).json({ message: "Failed to send patrol report via email" });
+      res.status(500).json({ message: "Failed to send patrol report via email - unknown error" });
     }
   });
 

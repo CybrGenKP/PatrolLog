@@ -146,9 +146,15 @@ Preferred communication style: Simple, everyday language.
 - **SESSION_SECRET**: Reserved for future session management features (optional)
 
 ### Email Service Status (July 30, 2025)
-- **Status**: FULLY OPERATIONAL - Email functionality working for all recipients
+- **Development Status**: FULLY OPERATIONAL - Email functionality working for all recipients
+- **Production Status**: ISSUE DETECTED - Receiving generic error message in production
 - **Domain Configuration**: Using `info@cybrgen.nz` (verified domain)
-- **Testing**: Successfully sending PDF reports with ~40KB attachments to any email address
-- **Production Ready**: Can now send emails to any recipient address
-- **Performance**: Email delivery in ~960ms including PDF generation
-- **Resolution**: Email "loop" issue completely resolved - domain authorization fixed
+- **Testing**: Successfully sending PDF reports with ~40KB attachments in development
+- **Production Issue**: Error "Failed to send email - check API key and network connection" reported by user
+
+### Production Email Debugging (July 30, 2025)
+- **Enhanced Error Handling**: Added comprehensive error catching and detailed logging for Resend API calls
+- **Diagnostic Endpoints**: Added `/api/email/test` and `/api/email/test-send` for production debugging
+- **Specific Error Detection**: Now catches and reports specific issues like API key validation, domain verification, and network connectivity
+- **Debug Information**: Added API key validation, environment detection, and detailed error context
+- **Next Steps**: User needs to test updated error handling in production to get specific error details

@@ -16,6 +16,48 @@ try {
   console.error('❌ Failed to initialize email service:', error);
 }
 
+// Test function to check Resend API connectivity
+export async function testEmailService(): Promise<{ success: boolean; message: string; details?: any }> {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      return { success: false, message: 'RESEND_API_KEY not configured' };
+    }
+
+    if (!resend) {
+      return { success: false, message: 'Resend client not initialized' };
+    }
+
+    // Try a simple API call that doesn't send an email but tests the connection
+    console.log('🧪 Testing Resend API connectivity...');
+    
+    // Note: We can't test without actually sending an email with Resend
+    // But we can at least verify the client initialization and API key format
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey.startsWith('re_')) {
+      return { 
+        success: false, 
+        message: 'Invalid API key format - Resend keys should start with "re_"',
+        details: { keyPrefix: apiKey.substring(0, 8) + '...' }
+      };
+    }
+
+    return { 
+      success: true, 
+      message: 'Email service configuration appears valid',
+      details: { 
+        keyPrefix: apiKey.substring(0, 12) + '...',
+        clientInitialized: !!resend
+      }
+    };
+  } catch (error: any) {
+    return { 
+      success: false, 
+      message: `Email service test failed: ${error.message}`,
+      details: error
+    };
+  }
+}
+
 export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
   const browser = await puppeteer.launch({
     headless: true,
@@ -303,6 +345,8 @@ export async function sendPatrolReport(
   console.log('📧 Starting email send process for session:', session.id);
   console.log('📧 Recipient:', recipientEmail);
   console.log('📧 Sender:', senderEmail);
+  console.log('🔑 API Key available:', !!process.env.RESEND_API_KEY);
+  console.log('🔑 API Key prefix:', process.env.RESEND_API_KEY?.substring(0, 8) + '...');
   
   try {
     if (!resend) {
@@ -317,39 +361,62 @@ export async function sendPatrolReport(
     const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.pdf`;
     console.log('📧 Sending email with filename:', filename);
     
-    const emailResult = await resend.emails.send({
-      from: senderEmail,
-      to: recipientEmail,
-      subject: `MRCP Patrol Report - ${session.incidentNumber} (${session.date})`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #2563eb;">Mount Roskill Community Patrol Report</h2>
-          
-          <p>Please find attached the patrol session report for:</p>
-          
-          <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
-            <strong>Incident Number:</strong> ${session.incidentNumber}<br>
-            <strong>Date:</strong> ${session.date}<br>
-            <strong>Patrol Type:</strong> ${session.patrolType}<br>
-            <strong>Duration:</strong> ${session.totalDuration}<br>
-            <strong>Distance:</strong> ${session.totalDistance} km<br>
-            <strong>Personnel:</strong> ${session.driverName} (Driver), ${session.observer1Name || 'N/A'} (Observer)
+    let emailResult;
+    try {
+      emailResult = await resend.emails.send({
+        from: senderEmail,
+        to: recipientEmail,
+        subject: `MRCP Patrol Report - ${session.incidentNumber} (${session.date})`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #2563eb;">Mount Roskill Community Patrol Report</h2>
+            
+            <p>Please find attached the patrol session report for:</p>
+            
+            <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <strong>Incident Number:</strong> ${session.incidentNumber}<br>
+              <strong>Date:</strong> ${session.date}<br>
+              <strong>Patrol Type:</strong> ${session.patrolType}<br>
+              <strong>Duration:</strong> ${session.totalDuration}<br>
+              <strong>Distance:</strong> ${session.totalDistance} km<br>
+              <strong>Personnel:</strong> ${session.driverName} (Driver), ${session.observer1Name || 'N/A'} (Observer)
+            </div>
+            
+            <p>The attached PDF contains complete details including points of interest and additional notes.</p>
+            
+            <p style="color: #666; font-size: 12px; margin-top: 30px;">
+              This report was generated automatically by the MRCP Patrol Management System.
+            </p>
           </div>
-          
-          <p>The attached PDF contains complete details including points of interest and additional notes.</p>
-          
-          <p style="color: #666; font-size: 12px; margin-top: 30px;">
-            This report was generated automatically by the MRCP Patrol Management System.
-          </p>
-        </div>
-      `,
-      attachments: [
-        {
-          filename,
-          content: pdfBuffer,
-        },
-      ],
-    });
+        `,
+        attachments: [
+          {
+            filename,
+            content: pdfBuffer,
+          },
+        ],
+      });
+    } catch (resendError: any) {
+      console.error('❌ Resend API call failed:', resendError);
+      console.error('❌ Error name:', resendError?.name);
+      console.error('❌ Error message:', resendError?.message);
+      console.error('❌ Error status:', resendError?.status);
+      console.error('❌ Error code:', resendError?.code);
+      console.error('❌ Full error object:', JSON.stringify(resendError, null, 2));
+      
+      // Re-throw with more specific error information
+      if (resendError?.message?.includes('API key')) {
+        throw new Error(`Resend API key invalid or unauthorized: ${resendError.message}`);
+      }
+      if (resendError?.message?.includes('domain')) {
+        throw new Error(`Email domain verification issue: ${resendError.message}`);
+      }
+      if (resendError?.message?.includes('network') || resendError?.code === 'ENOTFOUND') {
+        throw new Error(`Network connectivity issue: ${resendError.message}`);
+      }
+      
+      throw new Error(`Resend API error: ${resendError?.message || 'Unknown API error'}`);
+    }
 
     console.log('✅ Email API response:', emailResult);
     
