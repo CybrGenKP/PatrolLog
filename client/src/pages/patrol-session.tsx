@@ -250,14 +250,20 @@ export default function PatrolSession() {
       return;
     }
 
+    // Ensure we're using the authorized sender email
+    const emailData = {
+      ...emailForm,
+      senderEmail: 'info@cybrgen.nz' // Force correct sender email
+    };
+
     setIsEmailSending(true);
     try {
       console.log('📧 Sending email request:', {
         sessionId: currentSessionId,
-        emailForm: emailForm
+        emailData: emailData
       });
       
-      await apiRequest('POST', '/api/patrol-sessions/' + currentSessionId + '/email', emailForm);
+      await apiRequest('POST', '/api/patrol-sessions/' + currentSessionId + '/email', emailData);
       
       console.log('✅ Email sent successfully');
       toast({
@@ -277,14 +283,14 @@ export default function PatrolSession() {
       // Log detailed error information
       if (error && typeof error === 'object') {
         console.error('❌ Error details:', {
-          message: error.message,
-          status: error.status,
-          response: error.response
+          message: (error as any).message,
+          status: (error as any).status,
+          response: (error as any).response
         });
       }
       
       // Show more specific error message
-      const errorMessage = error?.message || error?.response?.message || "Failed to send patrol report via email";
+      const errorMessage = (error as any)?.message || (error as any)?.response?.message || "Failed to send patrol report via email";
       
       toast({
         title: "Error",
@@ -946,6 +952,7 @@ export default function PatrolSession() {
                     value={emailForm.senderEmail}
                     onChange={(e) => setEmailForm({ ...emailForm, senderEmail: e.target.value })}
                     className="w-full"
+                    placeholder="info@cybrgen.nz"
                   />
                 </div>
               </div>
