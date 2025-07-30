@@ -58,23 +58,105 @@ export async function testEmailService(): Promise<{ success: boolean; message: s
   }
 }
 
+// Simplified HTML generation for fallback
+function generateSimpleHtmlReport(session: PatrolSession, pois: PointOfInterest[]): string {
+  const formatTime = (hhmm: string) => {
+    if (hhmm.length === 4) {
+      return `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`;
+    }
+    return hhmm;
+  };
+
+  return `
+    <html><head><title>MRCP Patrol Report</title></head><body style="font-family: Arial, sans-serif; margin: 20px;">
+      <h1>Mount Roskill Community Patrol Report</h1>
+      <h2>Session Information</h2>
+      <p><strong>Date:</strong> ${sanitizeForPdf(session.date)}</p>
+      <p><strong>Incident Number:</strong> ${sanitizeForPdf(session.incidentNumber)}</p>
+      <p><strong>Patrol Type:</strong> ${sanitizeForPdf(session.patrolType)}</p>
+      <p><strong>Driver:</strong> ${sanitizeForPdf(session.driverName)}</p>
+      <p><strong>Observer 1:</strong> ${sanitizeForPdf(session.observer1Name)}</p>
+      ${session.observer2Name ? `<p><strong>Observer 2:</strong> ${sanitizeForPdf(session.observer2Name)}</p>` : ''}
+      <h2>Summary</h2>
+      <p><strong>Total Distance:</strong> ${session.totalDistance} km</p>
+      <p><strong>Total Duration:</strong> ${session.totalDuration}</p>
+      <h2>Points of Interest</h2>
+      ${pois.length > 0 ? pois.map(poi => `
+        <div style="margin: 10px 0; padding: 10px; border: 1px solid #ccc;">
+          <p><strong>${sanitizeForPdf(poi.location)}</strong> - ${formatTime(poi.time)}</p>
+          <p>${sanitizeForPdf(poi.comments)}</p>
+        </div>
+      `).join('') : '<p>No points of interest recorded</p>'}
+      ${session.additionalNotes ? `<h2>Additional Notes</h2><p>${sanitizeForPdf(session.additionalNotes)}</p>` : ''}
+    </body></html>
+  `;
+}
+
 export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInterest[]): Promise<Buffer> {
-  const browser = await puppeteer.launch({
-    headless: true,
-    executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium',
-    args: [
-      '--no-sandbox', 
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-accelerated-2d-canvas',
-      '--no-first-run',
-      '--no-zygote',
-      '--single-process',
-      '--disable-gpu'
-    ]
-  });
+  console.log('📄 Starting PDF generation with enhanced timeout settings...');
+  
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium',
+      protocolTimeout: 45000, // 45 seconds for protocol operations
+      args: [
+        '--no-sandbox', 
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--single-process',
+        '--disable-gpu',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+        '--disable-features=TranslateUI',
+        '--disable-ipc-flooding-protection',
+        '--disable-background-networking',
+        '--disable-default-apps',
+        '--disable-extensions',
+        '--disable-sync',
+        '--metrics-recording-only',
+        '--no-default-browser-check',
+        '--no-pings',
+        '--password-store=basic',
+        '--use-mock-keychain',
+        '--disable-web-security',
+        '--disable-features=VizDisplayCompositor'
+      ],
+      timeout: 25000 // 25 seconds for browser launch
+    });
+  } catch (launchError) {
+    console.error('❌ Browser launch failed, falling back to simple HTML generation:', launchError);
+    // In case of browser launch failure, return simplified HTML as text
+    const htmlContent = generateSimpleHtmlReport(session, pois);
+    return Buffer.from(htmlContent, 'utf-8');
+  }
   
   const page = await browser.newPage();
+  
+  // Set shorter timeouts for individual operations to prevent hanging
+  page.setDefaultTimeout(15000); // 15 seconds for page operations
+  page.setDefaultNavigationTimeout(15000); // 15 seconds for navigation
+  
+  try {
+    console.log('📄 Configuring page for PDF generation...');
+    
+    // Set viewport first (faster operation)
+    await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
+    
+    // Set user agent (might timeout in production)
+    await page.setUserAgent('Mozilla/5.0 (Linux; x86_64) AppleWebKit/537.36 KHTML PDF Generator').catch(err => {
+      console.warn('⚠️ Could not set user agent:', err.message);
+    });
+    
+    console.log('📄 Page configured successfully');
+  } catch (configError) {
+    console.warn('⚠️ Some page configuration failed, continuing anyway:', configError instanceof Error ? configError.message : 'Unknown error');
+  }
   
   // Format HHMM time for display (1430 -> 14:30)
   const formatTime = (hhmm: string) => {
@@ -319,21 +401,53 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
     </html>
   `;
 
-  await page.setContent(html);
-  
-  const pdf = await page.pdf({
-    format: 'A4',
-    printBackground: true,
-    margin: {
-      top: '20px',
-      bottom: '20px',
-      left: '20px',
-      right: '20px'
-    }
-  });
+  try {
+    console.log('📄 Setting page content...');
+    await page.setContent(html, {
+      waitUntil: 'domcontentloaded', // Don't wait for all resources
+      timeout: 12000 // 12 seconds timeout for content loading
+    });
+    
+    console.log('📄 Generating PDF...');
+    const pdf = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: {
+        top: '20px',
+        bottom: '20px',
+        left: '20px',
+        right: '20px'
+      },
+      timeout: 15000 // 15 seconds timeout for PDF generation
+    });
 
-  await browser.close();
-  return Buffer.from(pdf);
+    console.log('📄 PDF generated successfully, closing browser...');
+    await browser.close();
+    return Buffer.from(pdf);
+    
+  } catch (error) {
+    console.error('❌ PDF generation failed, will try fallback:', error);
+    
+    // Close browser properly
+    try {
+      await browser.close();
+    } catch (closeError) {
+      console.error('❌ Failed to close browser:', closeError);
+    }
+    
+    // If PDF generation fails, fall back to HTML report
+    if (error instanceof Error && (
+      error.message.includes('timeout') || 
+      error.message.includes('Network.enable') ||
+      error.message.includes('protocolTimeout')
+    )) {
+      console.log('📄 Falling back to HTML report due to timeout...');
+      const htmlContent = generateSimpleHtmlReport(session, pois);
+      return Buffer.from(htmlContent, 'utf-8');
+    }
+    
+    throw new Error(`PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 }
 
 export async function sendPatrolReport(
@@ -354,12 +468,17 @@ export async function sendPatrolReport(
       throw new Error('Email service not configured. Please set RESEND_API_KEY environment variable.');
     }
 
-    console.log('📄 Generating PDF for session:', session.incidentNumber);
-    const pdfBuffer = await generatePatrolPDF(session, pois);
-    console.log('✅ PDF generated successfully, size:', pdfBuffer.length, 'bytes');
+    console.log('📄 Generating report for session:', session.incidentNumber);
+    const reportBuffer = await generatePatrolPDF(session, pois);
+    console.log('✅ Report generated successfully, size:', reportBuffer.length, 'bytes');
     
-    const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.pdf`;
-    console.log('📧 Sending email with filename:', filename);
+    // Determine file type based on content (PDF starts with %PDF, HTML starts with <)
+    const isPdf = reportBuffer.toString('utf8', 0, 4) === '%PDF';
+    const fileExtension = isPdf ? 'pdf' : 'html';
+    const contentType = isPdf ? 'application/pdf' : 'text/html';
+    
+    const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.${fileExtension}`;
+    console.log('📧 Sending email with filename:', filename, `(${isPdf ? 'PDF' : 'HTML'} format)`);
     
     let emailResult;
     try {
@@ -392,7 +511,7 @@ export async function sendPatrolReport(
         attachments: [
           {
             filename,
-            content: pdfBuffer,
+            content: reportBuffer,
           },
         ],
       });

@@ -152,9 +152,12 @@ Preferred communication style: Simple, everyday language.
 - **Testing**: Successfully sending PDF reports with ~40KB attachments in development
 - **Production Issue**: Error "Failed to send email - check API key and network connection" reported by user
 
-### Production Email Debugging (July 30, 2025)
+### Production Email Debugging & Fixes (July 30, 2025)
+- **Root Cause Identified**: Production timeout error in Puppeteer PDF generation "Network.enable timed out"
 - **Enhanced Error Handling**: Added comprehensive error catching and detailed logging for Resend API calls
 - **Diagnostic Endpoints**: Added `/api/email/test` and `/api/email/test-send` for production debugging
-- **Specific Error Detection**: Now catches and reports specific issues like API key validation, domain verification, and network connectivity
-- **Debug Information**: Added API key validation, environment detection, and detailed error context
-- **Next Steps**: User needs to test updated error handling in production to get specific error details
+- **Puppeteer Timeout Fixes**: Added protocolTimeout (45s), reduced operation timeouts (15s), optimized browser args
+- **Fallback System**: HTML report generation when PDF creation fails due to timeouts
+- **Smart Attachment Detection**: Automatically detects PDF vs HTML format and sets appropriate file extensions
+- **Production Optimizations**: Disabled unnecessary Chrome features, added graceful error handling
+- **Status**: READY FOR PRODUCTION TESTING - Should now handle timeout issues gracefully
