@@ -58,8 +58,8 @@ export async function testEmailService(): Promise<{ success: boolean; message: s
   }
 }
 
-// Simplified HTML generation for fallback
-function generateSimpleHtmlReport(session: PatrolSession, pois: PointOfInterest[]): string {
+// Generate plain text report for email fallback
+function generateTextReport(session: PatrolSession, pois: PointOfInterest[]): string {
   const formatTime = (hhmm: string) => {
     if (hhmm.length === 4) {
       return `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`;
@@ -67,29 +67,53 @@ function generateSimpleHtmlReport(session: PatrolSession, pois: PointOfInterest[
     return hhmm;
   };
 
-  return `
-    <html><head><title>MRCP Patrol Report</title></head><body style="font-family: Arial, sans-serif; margin: 20px;">
-      <h1>Mount Roskill Community Patrol Report</h1>
-      <h2>Session Information</h2>
-      <p><strong>Date:</strong> ${sanitizeForPdf(session.date)}</p>
-      <p><strong>Incident Number:</strong> ${sanitizeForPdf(session.incidentNumber)}</p>
-      <p><strong>Patrol Type:</strong> ${sanitizeForPdf(session.patrolType)}</p>
-      <p><strong>Driver:</strong> ${sanitizeForPdf(session.driverName)}</p>
-      <p><strong>Observer 1:</strong> ${sanitizeForPdf(session.observer1Name)}</p>
-      ${session.observer2Name ? `<p><strong>Observer 2:</strong> ${sanitizeForPdf(session.observer2Name)}</p>` : ''}
-      <h2>Summary</h2>
-      <p><strong>Total Distance:</strong> ${session.totalDistance} km</p>
-      <p><strong>Total Duration:</strong> ${session.totalDuration}</p>
-      <h2>Points of Interest</h2>
-      ${pois.length > 0 ? pois.map(poi => `
-        <div style="margin: 10px 0; padding: 10px; border: 1px solid #ccc;">
-          <p><strong>${sanitizeForPdf(poi.location)}</strong> - ${formatTime(poi.time)}</p>
-          <p>${sanitizeForPdf(poi.comments)}</p>
-        </div>
-      `).join('') : '<p>No points of interest recorded</p>'}
-      ${session.additionalNotes ? `<h2>Additional Notes</h2><p>${sanitizeForPdf(session.additionalNotes)}</p>` : ''}
-    </body></html>
-  `;
+  let report = `MOUNT ROSKILL COMMUNITY PATROL REPORT
+${'='.repeat(50)}
+
+SESSION INFORMATION:
+Date: ${sanitizeForPdf(session.date)}
+Incident Number: ${sanitizeForPdf(session.incidentNumber)}
+Patrol Type: ${sanitizeForPdf(session.patrolType)}
+Driver: ${sanitizeForPdf(session.driverName)}
+Observer 1: ${sanitizeForPdf(session.observer1Name)}`;
+
+  if (session.observer2Name) {
+    report += `\nObserver 2: ${sanitizeForPdf(session.observer2Name)}`;
+  }
+
+  report += `
+
+SUMMARY:
+Total Distance: ${session.totalDistance} km
+Total Duration: ${session.totalDuration}
+
+POINTS OF INTEREST:
+${'-'.repeat(30)}`;
+
+  if (pois.length > 0) {
+    pois.forEach((poi, index) => {
+      report += `
+${index + 1}. ${sanitizeForPdf(poi.location)} - ${formatTime(poi.time)}
+   ${sanitizeForPdf(poi.comments)}`;
+    });
+  } else {
+    report += '\nNo points of interest recorded';
+  }
+
+  if (session.additionalNotes) {
+    report += `
+
+ADDITIONAL NOTES:
+${'-'.repeat(30)}
+${sanitizeForPdf(session.additionalNotes)}`;
+  }
+
+  report += `
+
+${'='.repeat(50)}
+Report generated: ${new Date().toLocaleString()}`;
+
+  return report;
 }
 
 // Timeout wrapper function that forces fallback after maximum time
@@ -116,9 +140,9 @@ export async function generatePatrolPDF(session: PatrolSession, pois: PointOfInt
   
   // Create fallback function
   const createFallback = () => {
-    console.log('📄 Creating HTML fallback report...');
-    const htmlContent = generateSimpleHtmlReport(session, pois);
-    return Buffer.from(htmlContent, 'utf-8');
+    console.log('📄 Creating text fallback report...');
+    const textContent = generateTextReport(session, pois);
+    return Buffer.from(textContent, 'utf-8');
   };
   
   // Wrap the entire PDF generation process with a hard timeout
@@ -497,13 +521,13 @@ export async function sendPatrolReport(
     const reportBuffer = await generatePatrolPDF(session, pois);
     console.log('✅ Report generated successfully, size:', reportBuffer.length, 'bytes');
     
-    // Determine file type based on content (PDF starts with %PDF, HTML starts with <)
+    // Determine file type based on content (PDF starts with %PDF, text is fallback)
     const isPdf = reportBuffer.toString('utf8', 0, 4) === '%PDF';
-    const fileExtension = isPdf ? 'pdf' : 'html';
-    const contentType = isPdf ? 'application/pdf' : 'text/html';
+    const fileExtension = isPdf ? 'pdf' : 'txt';
+    const contentType = isPdf ? 'application/pdf' : 'text/plain';
     
     const filename = `MRCP_Patrol_${session.incidentNumber}_${session.date.replace(/\//g, '-')}.${fileExtension}`;
-    console.log('📧 Sending email with filename:', filename, `(${isPdf ? 'PDF' : 'HTML'} format)`);
+    console.log('📧 Sending email with filename:', filename, `(${isPdf ? 'PDF' : 'Text'} format)`);
     
     let emailResult;
     try {
@@ -526,7 +550,7 @@ export async function sendPatrolReport(
               <strong>Personnel:</strong> ${session.driverName} (Driver), ${session.observer1Name || 'N/A'} (Observer)
             </div>
             
-            <p>The attached PDF contains complete details including points of interest and additional notes.</p>
+            <p>The attached ${isPdf ? 'PDF' : 'text file'} contains complete details including points of interest and additional notes.</p>
             
             <p style="color: #666; font-size: 12px; margin-top: 30px;">
               This report was generated automatically by the MRCP Patrol Management System.
