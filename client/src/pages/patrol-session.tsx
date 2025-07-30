@@ -252,8 +252,14 @@ export default function PatrolSession() {
 
     setIsEmailSending(true);
     try {
+      console.log('📧 Sending email request:', {
+        sessionId: currentSessionId,
+        emailForm: emailForm
+      });
+      
       await apiRequest('POST', '/api/patrol-sessions/' + currentSessionId + '/email', emailForm);
       
+      console.log('✅ Email sent successfully');
       toast({
         title: "Success",
         description: "Patrol report sent via email successfully",
@@ -262,14 +268,27 @@ export default function PatrolSession() {
       // Reset email form and hide it
       setEmailForm({
         recipientEmail: '',
-        senderEmail: 'patrol@mrcp.nz'
+        senderEmail: 'info@cybrgen.nz'
       });
       setShowEmailForm(false);
     } catch (error) {
-      console.error('Failed to send email:', error);
+      console.error('❌ Failed to send email:', error);
+      
+      // Log detailed error information
+      if (error && typeof error === 'object') {
+        console.error('❌ Error details:', {
+          message: error.message,
+          status: error.status,
+          response: error.response
+        });
+      }
+      
+      // Show more specific error message
+      const errorMessage = error?.message || error?.response?.message || "Failed to send patrol report via email";
+      
       toast({
         title: "Error",
-        description: "Failed to send patrol report via email",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
