@@ -298,7 +298,7 @@ export async function sendPatrolReport(
   session: PatrolSession, 
   pois: PointOfInterest[], 
   recipientEmail: string,
-  senderEmail: string = 'onboarding@resend.dev'
+  senderEmail: string = 'info@cybrgen.nz'
 ): Promise<void> {
   console.log('📧 Starting email send process for session:', session.id);
   console.log('📧 Recipient:', recipientEmail);

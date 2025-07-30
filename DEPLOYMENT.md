@@ -61,11 +61,13 @@ The application will check for required environment variables on startup:
 
 ### Email Domain Verification
 
-**Development/Testing**: The current setup uses `onboarding@resend.dev` which works with any Resend API key but can only send emails to the account owner's verified email address.
+**Current Configuration**: The application uses `info@cybrgen.nz` as the sender address, which is a verified domain with Resend.
 
-**Production**: To send emails to any recipient, you must:
-- Verify your own domain at resend.com/domains
-- Update the default sender email in the application code
+**Production Status**: ✅ READY - Can send emails to any recipient address
+
+**For Custom Domain**: To use your own domain (e.g., patrol@mrcp.nz):
+- Verify your domain at resend.com/domains
+- Update the default sender email in both `server/email-service.ts` and `client/src/pages/patrol-session.tsx`
 - Configure DNS records as required by Resend
 
 ## Troubleshooting Deployment Errors
